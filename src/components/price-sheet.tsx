@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import { diffPrices, type PriceInput } from '@/logic/fairness'
 import { isAbsent } from '@/logic/nextBuyer'
 import { resolveOrder } from '@/logic/order'
-import { buildPricing, initPricingForm, priceInputsOf, type LineBase } from '@/logic/pricing-form'
+import { buildPricing, initPricingForm, manualLines, priceInputsOf, type LineBase } from '@/logic/pricing-form'
 import { useStore } from '@/store/store'
 import type { DateStr, Pricing } from '@/types'
 import { PricingFields } from './pricing-fields'
@@ -34,11 +34,12 @@ export function PricePurchaseSheet({ open, memberId, date, onClose, onConfirm }:
 function Body({ memberId, date, onConfirm }: { memberId: string; date: DateStr; onConfirm: Props['onConfirm'] }) {
   const { data } = useStore()
   // 오늘 주문에서 실제로 마시는 사람만 가격 입력 대상
-  const lines: LineBase[] = resolveOrder(date, data)
-    .filter((l) => l.status === 'order' && l.order)
-    .map((l) => ({ memberId: l.memberId, order: l.order! }))
-  const participantsDefault = lines.length
-    ? lines.map((l) => l.memberId)
+  const resolved = resolveOrder(date, data)
+  const ordered: LineBase[] = resolved.filter((l) => l.status === 'order' && l.order).map((l) => ({ memberId: l.memberId, order: l.order! }))
+  // 주문이 하나도 없으면 휴가가 아닌 멤버로 줄을 만들어 메뉴를 직접 입력한다
+  const lines = ordered.length ? ordered : manualLines(data.members, data.absences, date, resolved.filter((l) => l.status === 'skipped').map((l) => l.memberId))
+  const participantsDefault = ordered.length
+    ? ordered.map((l) => l.memberId)
     : data.members.filter((m) => !isAbsent(m.id, date, data.absences)).map((m) => m.id)
 
   const [form, setForm] = useState(() =>
@@ -54,7 +55,7 @@ function Body({ memberId, date, onConfirm }: { memberId: string; date: DateStr; 
         size="lg"
         className="w-full"
         disabled={!b.ok}
-        onClick={() => onConfirm(memberId, b.pricing, form.saveToList ? diffPrices(data.priceList, priceInputsOf(form, lines)) : [])}
+        onClick={() => onConfirm(memberId, b.pricing, form.saveToList && data.hasOrders ? diffPrices(data.priceList, priceInputsOf(form, lines)) : [])}
       >
         기록하기
       </Button>

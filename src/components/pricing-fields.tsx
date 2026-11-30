@@ -2,10 +2,11 @@ import { Info } from 'lucide-react'
 import { signedWon, won } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { allowedModes, diffPrices, lookupPrice } from '@/logic/fairness'
-import { buildPricing, priceInputsOf, type LineBase, type PricingForm } from '@/logic/pricing-form'
+import { activeLines, buildPricing, orderOf, priceInputsOf, setManualOrder, type LineBase, type PricingForm } from '@/logic/pricing-form'
+import { findPreset, NO_DRINK, PRESET_MENUS, TEMP_LABEL } from '@/logic/menu'
 import { compactLabel } from '@/logic/order'
 import { useStore } from '@/store/store'
-import type { PriceMode } from '@/types'
+import type { PriceMode, Temp } from '@/types'
 import { Avatar } from './avatar'
 import { Segmented } from './common'
 import { NumberInput } from './number-input'
@@ -32,7 +33,18 @@ export function PricingFields({ form, onChange, lines, idPrefix, allowNone }: Pr
   const b = buildPricing(form, lines)
 
   const modes = (allowNone ? (['detail', 'simple', 'none'] as PriceMode[]) : allowedModes(rule)).filter((m) => m !== 'detail' || lines.length > 0 || form.mode === 'detail')
-  const candidates = diffPrices(data.priceList, priceInputsOf(form, lines))
+  // 가격표는 주문을 쓰는 그룹에만 있다
+  const candidates = data.hasOrders ? diffPrices(data.priceList, priceInputsOf(form, lines)) : []
+  const manual = lines.some((l) => l.manual)
+  const used = activeLines(form, lines)
+  const blank = lines.length - used.length
+  const menuOptions = [
+    ...new Set([
+      ...(data.hasOrders ? [...PRESET_MENUS.map((p) => p.name), ...data.customMenus] : []),
+      ...data.priceList.map((p) => p.menu),
+      ...data.purchases.flatMap((p) => p.pricing?.lines?.map((l) => l.menu) ?? []),
+    ]),
+  ].filter((m) => m && m !== NO_DRINK)
   const diff = b.total - b.sum
 
   return (
@@ -46,9 +58,65 @@ export function PricingFields({ form, onChange, lines, idPrefix, allowNone }: Pr
 
       {form.mode === 'detail' && (
         <>
-          <ul className="space-y-2">
+          {manual && (
+            <>
+              <p className="text-[13px] leading-snug text-ink-2">각자의 메뉴와 가격을 적어 주세요. 비워 둔 사람은 빼고 계산해요.</p>
+              <datalist id={`${idPrefix}-menus`}>
+                {menuOptions.map((m) => (
+                  <option key={m} value={m} />
+                ))}
+              </datalist>
+            </>
+          )}
+          <ul className={manual ? 'space-y-3' : 'space-y-2'}>
             {lines.map((l) => {
               const m = memberById(l.memberId)
+              if (l.manual) {
+                const o = orderOf(form, l)
+                const preset = findPreset(o.menu)
+                return (
+                  <li key={l.memberId} className="space-y-2 rounded-2xl bg-surface-2 p-3">
+                    <div className="flex items-center gap-2.5">
+                      <Avatar member={m} size="xs" />
+                      <p className="min-w-0 flex-1 truncate text-[15px] font-semibold">{m?.name ?? '탈퇴한 멤버'}</p>
+                      <NumberInput
+                        className="w-[132px] shrink-0"
+                        label={`${m?.name ?? ''} 메뉴 가격`}
+                        value={form.prices[l.memberId] ?? ''}
+                        onChange={(v) => set({ prices: { ...form.prices, [l.memberId]: v } })}
+                      />
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <input
+                        list={`${idPrefix}-menus`}
+                        aria-label={`${m?.name ?? ''} 메뉴`}
+                        placeholder="메뉴"
+                        maxLength={20}
+                        autoComplete="off"
+                        value={form.menus?.[l.memberId] ?? ''}
+                        onChange={(e) => onChange(setManualOrder(form, l, { menu: e.target.value }, data.priceList))}
+                        className="min-h-11 min-w-0 flex-1 rounded-xl border border-line bg-surface px-3 text-[16px] font-semibold placeholder:font-normal placeholder:text-ink-2/70"
+                      />
+                      {data.hasOrders && o.menu && !preset?.fixedTemp && (
+                        <div className="flex shrink-0 gap-1" role="radiogroup" aria-label={`${m?.name ?? ''} 온도`}>
+                          {(['ice', 'hot'] as Temp[]).map((t) => (
+                            <button
+                              key={t}
+                              type="button"
+                              role="radio"
+                              aria-checked={o.temp === t}
+                              onClick={() => onChange(setManualOrder(form, l, { temp: t }, data.priceList))}
+                              className={cn('min-h-11 rounded-full px-3 text-[13px] font-semibold', o.temp === t ? 'bg-caramel text-on-caramel' : 'bg-surface text-ink-2')}
+                            >
+                              {TEMP_LABEL[t]}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </li>
+                )
+              }
               const listed = lookupPrice(data.priceList, l.order)
               const fromList = listed !== undefined && form.prices[l.memberId] === String(listed)
               return (
@@ -108,7 +176,13 @@ export function PricingFields({ form, onChange, lines, idPrefix, allowNone }: Pr
               <span className="text-[15px] font-semibold">가격표에도 저장 ({candidates.length}개)</span>
             </label>
           )}
-          {b.missing > 0 && <p className="text-[13px] font-semibold text-caramel-ink">가격이 빈 메뉴 {b.missing}개를 채워 주세요.</p>}
+          {b.missing > 0 && (
+            <p className="text-[13px] font-semibold text-caramel-ink">
+              {manual ? `메뉴와 가격 중 하나가 빈 사람 ${b.missing}명을 채워 주세요.` : `가격이 빈 메뉴 ${b.missing}개를 채워 주세요.`}
+            </p>
+          )}
+          {manual && used.length === 0 && <p className="text-[13px] font-semibold text-caramel-ink">한 명 이상의 메뉴와 가격을 입력해 주세요.</p>}
+          {manual && used.length > 0 && blank > 0 && <p className="text-[13px] text-ink-2">비워 둔 {blank}명은 빼고 계산해요.</p>}
         </>
       )}
 

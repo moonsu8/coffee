@@ -1,12 +1,15 @@
-import type { Order, PriceEntry, PriceMode, Pricing, Settings } from '../types'
+import type { Absence, DateStr, Member, Order, PriceEntry, PriceMode, Pricing, Settings, Temp } from '../types'
 import { defaultModeFor, lookupPrice, type PriceInput } from './fairness'
-import { normalizeTemp } from './menu'
+import { findPreset, normalizeTemp } from './menu'
+import { isAbsent } from './nextBuyer'
 
 /** 금액 입력 폼의 순수 로직 (컴포넌트와 분리해 테스트 가능) */
 
 export interface LineBase {
   memberId: string
   order: Order
+  /** 주문이 없어 메뉴를 이 폼에서 직접 입력하는 줄 */
+  manual?: boolean
 }
 
 export interface PricingForm {
@@ -16,6 +19,52 @@ export interface PricingForm {
   totalTouched: boolean // false면 총액은 자동 합계를 따라간다
   participants: string[] // 간단: 마신 사람
   saveToList: boolean // "가격표에도 저장"
+  menus?: Record<string, string> // 직접 입력 줄의 메뉴
+  temps?: Record<string, Temp> // 직접 입력 줄에서 고른 온도(안 고르면 메뉴의 기본값)
+}
+
+/** 주문이 없을 때의 상세 입력 줄: 그날 휴가가 아닌 멤버(멤버 순서). '안 마심'으로 표시한 사람은 뺀다 */
+export function manualLines(members: Member[], absences: Absence[], date: DateStr, skipped: string[] = []): LineBase[] {
+  return [...members]
+    .sort((a, b) => a.order - b.order)
+    .filter((m) => !isAbsent(m.id, date, absences) && !skipped.includes(m.id))
+    .map((m) => ({ memberId: m.id, order: { menu: '', temp: 'ice' as Temp }, manual: true }))
+}
+
+/** 직접 입력 줄의 지금 주문(메뉴·온도). 주문에서 온 줄은 그대로 */
+export function orderOf(form: Pick<PricingForm, 'menus' | 'temps'>, l: LineBase): Order {
+  if (!l.manual) return l.order
+  const menu = (form.menus?.[l.memberId] ?? '').trim()
+  const temp = form.temps?.[l.memberId] ?? findPreset(menu)?.defaultTemp ?? 'ice'
+  return { menu, temp: normalizeTemp(menu, temp) }
+}
+
+/**
+ * 직접 입력 줄의 메뉴·온도를 바꾼다. 가격이 비어 있거나 가격표에서 자동으로 채운 값이면
+ * 새 메뉴의 가격표 값으로 바꾼다(직접 고친 가격은 건드리지 않는다).
+ */
+export function setManualOrder(form: PricingForm, l: LineBase, patch: { menu?: string; temp?: Temp }, priceList: PriceEntry[]): PricingForm {
+  const id = l.memberId
+  const next: PricingForm = {
+    ...form,
+    menus: patch.menu === undefined ? form.menus : { ...form.menus, [id]: patch.menu },
+    temps: patch.temp === undefined ? form.temps : { ...form.temps, [id]: patch.temp },
+  }
+  const find = (o: Order) => (o.menu ? lookupPrice(priceList, o) : undefined)
+  const before = find(orderOf(form, l))
+  const cur = form.prices[id] ?? ''
+  if (cur === '' || (before !== undefined && cur === String(before))) {
+    const after = find(orderOf(next, l))
+    next.prices = { ...form.prices, [id]: after === undefined ? '' : String(after) }
+  }
+  return next
+}
+
+/** 계산에 들어가는 줄: 직접 입력 줄은 메뉴와 가격이 모두 빈 사람을 뺀다 */
+export function activeLines(form: PricingForm, lines: LineBase[]): LineBase[] {
+  return lines
+    .map((l) => (l.manual ? { ...l, order: orderOf(form, l) } : l))
+    .filter((l) => !l.manual || l.order.menu !== '' || !!form.prices[l.memberId])
 }
 
 export function initPricingForm(args: {
@@ -47,7 +96,8 @@ export function initPricingForm(args: {
     }
   }
   return {
-    mode: startMode ?? defaultModeFor(settings, lines.length > 0),
+    // 직접 입력 줄만 있으면 '주문이 없는' 것으로 보고 처음 모드는 지금처럼 정한다(상세는 사용자가 고른다)
+    mode: startMode ?? defaultModeFor(settings, lines.some((l) => !l.manual)),
     prices,
     total: '',
     totalTouched: false,
@@ -81,10 +131,11 @@ export function buildPricing(form: PricingForm, lines: LineBase[]): PricingBuild
     }
   }
 
-  const sum = lines.reduce((a, l) => a + num(form.prices[l.memberId]), 0)
-  const missing = lines.filter((l) => !form.prices[l.memberId]).length
+  const used = activeLines(form, lines)
+  const sum = used.reduce((a, l) => a + num(form.prices[l.memberId]), 0)
+  const missing = used.filter((l) => !form.prices[l.memberId] || !l.order.menu).length
   const total = form.totalTouched && form.total !== '' ? num(form.total) : sum
-  const ok = lines.length > 0 && missing === 0 && total > 0
+  const ok = used.length > 0 && missing === 0 && total > 0
   return {
     sum,
     total,
@@ -94,7 +145,7 @@ export function buildPricing(form: PricingForm, lines: LineBase[]): PricingBuild
       ? {
           mode: 'detail',
           total,
-          lines: lines.map((l) => ({
+          lines: used.map((l) => ({
             memberId: l.memberId,
             menu: l.order.menu,
             temp: normalizeTemp(l.order.menu, l.order.temp),
@@ -109,7 +160,7 @@ export function buildPricing(form: PricingForm, lines: LineBase[]): PricingBuild
 /** 입력된 줄의 (메뉴, 온도, 사이즈, 가격) — 가격표 저장 후보 */
 export function priceInputsOf(form: PricingForm, lines: LineBase[]): PriceInput[] {
   if (form.mode !== 'detail') return []
-  return lines
-    .filter((l) => form.prices[l.memberId])
+  return activeLines(form, lines)
+    .filter((l) => form.prices[l.memberId] && l.order.menu)
     .map((l) => ({ menu: l.order.menu, temp: l.order.temp, size: l.order.size, price: num(form.prices[l.memberId]) }))
 }

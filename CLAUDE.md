@@ -37,7 +37,7 @@ Vite + React 19 + TypeScript, Tailwind v4, shadcn 스타일 컴포넌트(Radix D
 - 화면: `src/screens/` (home, history, absences, stats, settings). 탭 전환은 `App.tsx`에서 방향별 슬라이드.
 
 ## 그룹 (돌아가며 하는 일 엔진, v3 → v4에서 요일·템플릿 추가)
-- 그룹 = `{ id, name, emoji, config, schedule, members, records, absences, skipDays, coffee? }` (v4). `template` 필드는 v4에서 없어졌고, 화면이 보는 `GroupView.template`('coffee'=금액 기능 켬 / 'general'=횟수만)은 `config.fairness`에서 계산한다(`templateOf`). 주문(메뉴 취합) 카드·메뉴 목록·기본 메뉴·가격표는 `GroupView.hasOrders`(= money + `config.orders`), 금액·차액·커피 수지·당번 기준은 money일 때 켜진다. 점심 쏘기는 money이지만 주문은 없다(상세 금액 모드는 주문 메뉴가 없어 자동으로 빠지고 간단 모드만). 멤버·기록·휴가·쉬는 날은 **그룹마다 따로**다. 주문·가격표·사용자 메뉴·당번 기준 설정(`orders`/`priceList`/`customMenus`/`settings`)은 커피 그룹의 `coffee`에만 있다.
+- 그룹 = `{ id, name, emoji, config, schedule, members, records, absences, skipDays, coffee? }` (v4). `template` 필드는 v4에서 없어졌고, 화면이 보는 `GroupView.template`('coffee'=금액 기능 켬 / 'general'=횟수만)은 `config.fairness`에서 계산한다(`templateOf`). 주문(메뉴 취합) 카드·메뉴 목록·기본 메뉴·가격표는 `GroupView.hasOrders`(= money + `config.orders`), 금액·차액·커피 수지·당번 기준은 money일 때 켜진다. 점심 쏘기는 money이지만 주문은 없다(상세 금액 모드는 아래 "직접 입력 줄"로 쓴다. 가격표 저장·온도 선택은 없다). 멤버·기록·휴가·쉬는 날은 **그룹마다 따로**다. 주문·가격표·사용자 메뉴·당번 기준 설정(`orders`/`priceList`/`customMenus`/`settings`)은 커피 그룹의 `coffee`에만 있다.
 - **요일(`schedule`)**: `'weekdays'`(기본) | `'daily'` | 요일 번호 배열(0=일…6=토). `logic/schedule.ts`의 `isScheduledDay`가 판정하고 `isBusinessDay`/`nextBusinessDay`/`BuyerContext.schedule`이 따른다. 없으면 평일(기존 동작). 쉬는 날(`skipDays`)과 휴가는 그대로 적용되고, 요일을 바꿔도 지난 기록은 지우지 않는다. 설정 > 그룹 수정에서 바꾼다.
 - **템플릿 프리셋(`logic/templates.ts`, 코드 상수)**: 커피·점심 쏘기·회의록·발표·청소·분리수거·설거지·산책·직접 만들기. 그룹을 만들 때 `configOf`로 **값을 복사해 저장**하므로 상수를 나중에 바꿔도 기존 그룹은 변하지 않는다. `GroupConfig` = presetId, actionLabel(버튼 문구), fairness(count|money), orders, memoPlaceholder, shareFormat(`{emoji} {name}` 치환, 커피는 `☕`), themeId. 용어는 `termsOf(config)`(커피·"했어요"는 기존 문구 그대로, 그 외는 버튼 문구를 끼워 만든다). 직접 만들기는 이름·이모지·버튼 문구·요일·기준(횟수/금액)·테마(목록 선택만)를 고르고 주문 기능은 없다. 그룹 추가 화면은 템플릿 카드 → 이름·멤버(선택)·요일.
 - **순번 로직(`nextBuyer`·`fairness`·`order`)은 수정 없이 재사용한다.** 스토어가 현재 그룹을 `GroupView`(`logic/groups.ts`의 `groupToView`/`applyView`)로 바꿔 내보내므로 화면 코드는 그대로이고, 일반 그룹은 `settings`가 기본값(횟수 기준)이라 횟수 기준으로만 동작한다. `records`가 곧 `purchases`다.
@@ -74,6 +74,7 @@ Vite + React 19 + TypeScript, Tailwind v4, shadcn 스타일 컴포넌트(Radix D
 - 차액 기준에서는 [샀어요]의 "금액 없음"이 선택지에 없고(항상 금액 시트), 금액 기본값 '없음'은 '상세'로 바뀐다. 지난 기록 편집에서 `balanceSince` 이후 기록의 금액을 지우면 "차액 계산에서 빠져 당번 순서가 달라질 수 있어요" 경고. 통계 "커피 수지" 카드는 멤버 순서로만 표시(순위·강조 없음), `balanceSince` 이후 금액 없는 기록이 있으면 건수를 경고로 표시.
 - 차액 기준을 **다시** 켤 때(`balanceSince`가 이미 있을 때) 그 이후 금액 없는 기록이 있으면 "금액 없는 기록 N건이 있어요. 오늘부터 새로 계산할까요?" 확인(`reenablePlan`). 예 → 정산과 같은 규칙(`nextSettlementDate`)으로 `balanceSince` 갱신, 아니요 → 이전 시작일 유지, 창을 닫으면 켜기 취소. 설정 변경 규칙은 순수 함수 `applySettingsPatch`.
 - 횟수 기준 + 금액 기본값 "없음"(기본)이면 [샀어요]는 예전처럼 한 번 탭으로 기록된다.
+- **주문이 없을 때의 상세(직접 입력 줄)**: 그날 주문 줄이 하나도 없으면(홈 = `resolveOrder` 결과 없음, 기록 탭 = 그날 저장된 주문 없음) `manualLines`가 휴가·'안 마심'이 아닌 멤버로 줄을 만들고 메뉴(+주문 그룹은 온도)와 가격을 그 자리에서 입력한다. 메뉴·가격이 모두 빈 사람은 계산에서 빠지고, 하나만 비면 저장 불가. 처음 모드는 예전과 같다(주문이 없으면 '간단', 상세는 사용자가 고름). 저장 구조는 그대로(`PricingLine`)이고 `fairness.ts`는 바꾸지 않았다. 주문 줄이 일부라도 있으면 지금까지처럼 그 사람들만 나온다.
 
 ## 데이터 마이그레이션 (중요: 기존 기록을 잃지 않는 것이 최우선)
 - `lib/migrate.ts`의 `migrate()`가 localStorage·JSON 가져오기·`data.json` 모두의 단일 진입점(`parseAppData`). 단계(`STEPS`)를 한 칸씩 올린다. **구조를 바꾸면 `SCHEMA_VERSION`을 올리고 단계 함수와 테스트를 추가한다.**

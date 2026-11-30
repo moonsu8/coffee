@@ -16,7 +16,7 @@ import { memberStyle } from '@/lib/members'
 import { formatShort, monthKey, weekdayKo } from '@/logic/dates'
 import { diffPrices, warnsOnClear } from '@/logic/fairness'
 import { isAbsent, isBusinessDay } from '@/logic/nextBuyer'
-import { buildPricing, initPricingForm, priceInputsOf, type LineBase } from '@/logic/pricing-form'
+import { buildPricing, initPricingForm, manualLines, priceInputsOf, type LineBase } from '@/logic/pricing-form'
 import { useStore } from '@/store/store'
 import type { DateStr, Pricing } from '@/types'
 
@@ -192,12 +192,15 @@ function EditorBody({
   const pricingSetup = (d: DateStr) => {
     const keep = d === initialDate ? existing?.pricing : undefined
     const day = data.orders.find((o) => o.date === d)
-    const lines: LineBase[] =
+    const noDrink = (i: { menu: string; skipped?: boolean }) => !!i.skipped || i.menu === '안 마심'
+    const ordered: LineBase[] =
       keep?.mode === 'detail'
         ? keep.lines!.map((l) => ({ memberId: l.memberId, order: { menu: l.menu, temp: l.temp, ...(l.size ? { size: l.size } : {}) } }))
-        : (day?.items ?? []).filter((i) => !i.skipped && i.menu !== '안 마심').map((i) => ({ memberId: i.memberId, order: i }))
-    const participantsDefault = lines.length
-      ? lines.map((l) => l.memberId)
+        : (day?.items ?? []).filter((i) => !noDrink(i)).map((i) => ({ memberId: i.memberId, order: i }))
+    // 그날 주문이 없으면 휴가가 아닌 멤버로 줄을 만들어 메뉴를 직접 입력한다
+    const lines = ordered.length ? ordered : manualLines(data.members, data.absences, d, (day?.items ?? []).filter(noDrink).map((i) => i.memberId))
+    const participantsDefault = ordered.length
+      ? ordered.map((l) => l.memberId)
       : data.members.filter((m) => !isAbsent(m.id, d, data.absences)).map((m) => m.id)
     const form = initPricingForm({
       settings: data.settings,
@@ -219,7 +222,7 @@ function EditorBody({
 
   const doSave = () => {
     if (!memberId) return
-    if (form.mode === 'detail' && form.saveToList) savePrices(diffPrices(data.priceList, priceInputsOf(form, lines)))
+    if (form.mode === 'detail' && form.saveToList && data.hasOrders) savePrices(diffPrices(data.priceList, priceInputsOf(form, lines)))
     // 날짜를 옮긴 수정이면 원래 날짜의 기록은 지운다
     const undoOld = existing && date !== initialDate ? remove(initialDate) : undefined
     const undo = save({ date, memberId, memo, ...(pricing ? { pricing } : {}) })
