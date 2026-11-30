@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import { diffPrices, type PriceInput } from '@/logic/fairness'
 import { isAbsent } from '@/logic/nextBuyer'
 import { resolveOrder } from '@/logic/order'
-import { buildPricing, initPricingForm, manualLines, priceInputsOf, type LineBase } from '@/logic/pricing-form'
+import { buildPricing, detailLines, initPricingForm, priceInputsOf, type LineBase } from '@/logic/pricing-form'
 import { useStore } from '@/store/store'
 import type { DateStr, Pricing } from '@/types'
 import { PricingFields } from './pricing-fields'
@@ -36,8 +36,9 @@ function Body({ memberId, date, onConfirm }: { memberId: string; date: DateStr; 
   // 오늘 주문에서 실제로 마시는 사람만 가격 입력 대상
   const resolved = resolveOrder(date, data)
   const ordered: LineBase[] = resolved.filter((l) => l.status === 'order' && l.order).map((l) => ({ memberId: l.memberId, order: l.order! }))
-  // 주문이 하나도 없으면 휴가가 아닌 멤버로 줄을 만들어 메뉴를 직접 입력한다
-  const lines = ordered.length ? ordered : manualLines(data.members, data.absences, date, resolved.filter((l) => l.status === 'skipped').map((l) => l.memberId))
+  // 상세에는 휴가가 아닌 멤버 전원: 주문·기본 메뉴가 있으면 미리 채우고, 없으면 직접 입력 ('안 마심'은 뺀다)
+  const skipped = resolved.filter((l) => l.status === 'skipped').map((l) => l.memberId)
+  const lines = detailLines({ prefilled: ordered, members: data.members, absences: data.absences, date, skipped })
   const participantsDefault = ordered.length
     ? ordered.map((l) => l.memberId)
     : data.members.filter((m) => !isAbsent(m.id, date, data.absences)).map((m) => m.id)

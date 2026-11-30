@@ -4,7 +4,7 @@ import { serialize } from '../lib/migrate'
 import { richCoffeeGroup } from '../lib/testing'
 import { SCHEMA_VERSION, type Absence, type Member } from '../types'
 import { computeFairness, isValidPricing, upsertPrices } from './fairness'
-import { activeLines, buildPricing, initPricingForm, manualLines, orderOf, priceInputsOf, setManualOrder, type PricingForm } from './pricing-form'
+import { activeLines, buildPricing, detailLines, initPricingForm, manualLines, orderOf, priceInputsOf, setManualOrder, type PricingForm } from './pricing-form'
 
 const members: Member[] = [
   { id: 'c', name: '다온', order: 3 },
@@ -110,5 +110,59 @@ describe('저장·계산은 기존 구조 그대로', () => {
     const data = { schemaVersion: SCHEMA_VERSION, updatedAt: 1, groups: [{ ...g, records: [{ date: '2026-11-11', memberId: ids[0], pricing: p }] }] }
     const back = parseAppData(JSON.parse(serialize(data)))
     expect(back.groups[0].records[0].pricing).toEqual(p)
+  })
+})
+
+describe('주문이 일부만 있는 경우: 휴가가 아닌 멤버 전원', () => {
+  const prefilled = [{ memberId: 'b', order: { menu: '아메리카노', temp: 'ice' as const } }]
+  const mixed = detailLines({ prefilled, members, absences: [], date: '2026-11-11' })
+  const form = (): PricingForm => ({ ...initPricingForm({ settings, lines: mixed, participantsDefault: [], priceList }), mode: 'detail' })
+
+  it('멤버 순서대로: 주문 있는 사람은 미리 채우고 없는 사람은 직접 입력 줄', () => {
+    expect(mixed.map((l) => [l.memberId, !!l.manual, l.order.menu])).toEqual([
+      ['a', true, ''],
+      ['b', false, '아메리카노'],
+      ['c', true, ''],
+    ])
+    expect(form().prices.b).toBe('4500')
+  })
+  it("휴가자와 '안 마심'은 직접 입력 줄을 만들지 않는다", () => {
+    const l = detailLines({ prefilled, members, absences, date: '2026-11-11', skipped: ['a'] })
+    expect(l.map((x) => x.memberId)).toEqual(['b'])
+  })
+  it('주문 있는 사람만으로도 저장되고(나머지는 비워 둠), 직접 입력한 사람은 함께 계산된다', () => {
+    expect(buildPricing(form(), mixed).pricing!.lines!.map((l) => l.memberId)).toEqual(['b'])
+    let f = setManualOrder(form(), mixed[0], { menu: '카페라떼' }, priceList)
+    expect(f.prices.a).toBe('5000')
+    const b = buildPricing(f, mixed)
+    expect(b).toMatchObject({ ok: true, total: 9500 })
+    expect(b.pricing!.lines!.map((l) => [l.memberId, l.menu, l.price])).toEqual([
+      ['a', '카페라떼', 5000],
+      ['b', '아메리카노', 4500],
+    ])
+    f = { ...f, prices: { ...f.prices, a: '' } }
+    expect(buildPricing(f, mixed)).toMatchObject({ ok: false, missing: 1 })
+  })
+  it('주문 있는 사람의 가격이 비면 지금처럼 저장할 수 없다', () => {
+    const f = { ...form(), prices: { b: '' } }
+    expect(buildPricing(f, mixed).ok).toBe(false)
+  })
+  it('처음 모드는 미리 채운 줄이 있으면 설정값(상세) 그대로', () => {
+    expect(initPricingForm({ settings, lines: mixed, participantsDefault: [], priceList }).mode).toBe('detail')
+  })
+  it('저장된 상세 기록 수정: 저장된 줄 순서·값은 그대로이고 빠진 사람만 뒤에 빈 줄', () => {
+    const existing = {
+      mode: 'detail' as const,
+      total: 9000,
+      lines: [
+        { memberId: 'c', menu: '카페라떼', temp: 'ice' as const, price: 5000 },
+        { memberId: 'gone', menu: '차/티', temp: 'hot' as const, price: 4000 },
+      ],
+    }
+    const saved = existing.lines.map((l) => ({ memberId: l.memberId, order: { menu: l.menu, temp: l.temp } }))
+    const l = detailLines({ prefilled: saved, members, absences: [], date: '2026-11-11', keepOrder: true })
+    expect(l.map((x) => x.memberId)).toEqual(['c', 'gone', 'a', 'b'])
+    const f = initPricingForm({ settings, lines: l, participantsDefault: [], priceList, existing })
+    expect(buildPricing(f, l).pricing).toEqual(existing)
   })
 })

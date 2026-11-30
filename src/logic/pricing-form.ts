@@ -31,6 +31,28 @@ export function manualLines(members: Member[], absences: Absence[], date: DateSt
     .map((m) => ({ memberId: m.id, order: { menu: '', temp: 'ice' as Temp }, manual: true }))
 }
 
+/**
+ * 상세 입력에 보여줄 줄: 미리 채운 줄(주문·기본 메뉴·저장된 금액 줄) + 거기 없는 사람의 직접 입력 줄.
+ * 직접 입력 줄은 휴가가 아니고 '안 마심'이 아닌 멤버만 만든다.
+ * 순서는 멤버 순서(탈퇴한 멤버는 뒤). keepOrder면(저장된 기록 수정) 저장된 줄의 순서를 그대로 두고 뒤에 붙인다.
+ */
+export function detailLines(args: {
+  prefilled: LineBase[]
+  members: Member[]
+  absences: Absence[]
+  date: DateStr
+  skipped?: string[]
+  keepOrder?: boolean
+}): LineBase[] {
+  const { prefilled, members, absences, date, skipped = [], keepOrder } = args
+  const have = new Set(prefilled.map((l) => l.memberId))
+  const all = [...prefilled, ...manualLines(members, absences, date, skipped).filter((l) => !have.has(l.memberId))]
+  if (keepOrder) return all
+  const rank = new Map(members.map((m) => [m.id, m.order]))
+  const of = (l: LineBase) => rank.get(l.memberId) ?? Number.MAX_SAFE_INTEGER
+  return all.sort((a, b) => of(a) - of(b))
+}
+
 /** 직접 입력 줄의 지금 주문(메뉴·온도). 주문에서 온 줄은 그대로 */
 export function orderOf(form: Pick<PricingForm, 'menus' | 'temps'>, l: LineBase): Order {
   if (!l.manual) return l.order

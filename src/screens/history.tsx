@@ -14,9 +14,10 @@ import { Button } from '@/components/ui/button'
 import { Sheet, SheetFooter } from '@/components/ui/sheet'
 import { memberStyle } from '@/lib/members'
 import { formatShort, monthKey, weekdayKo } from '@/logic/dates'
-import { diffPrices, warnsOnClear } from '@/logic/fairness'
+import { diffPrices, defaultModeFor, warnsOnClear } from '@/logic/fairness'
 import { isAbsent, isBusinessDay } from '@/logic/nextBuyer'
-import { buildPricing, initPricingForm, manualLines, priceInputsOf, type LineBase } from '@/logic/pricing-form'
+import { resolveOrder } from '@/logic/order'
+import { buildPricing, detailLines, initPricingForm, priceInputsOf, type LineBase } from '@/logic/pricing-form'
 import { useStore } from '@/store/store'
 import type { DateStr, Pricing } from '@/types'
 
@@ -193,14 +194,23 @@ function EditorBody({
     const keep = d === initialDate ? existing?.pricing : undefined
     const day = data.orders.find((o) => o.date === d)
     const noDrink = (i: { menu: string; skipped?: boolean }) => !!i.skipped || i.menu === '안 마심'
-    const ordered: LineBase[] =
+    const saved = (day?.items ?? []).filter((i) => !noDrink(i))
+    const resolved = resolveOrder(d, data)
+    // 저장된 상세 기록은 그 줄을 그대로. 아니면 그날 주문(없으면 기본 메뉴), 지금은 없는 멤버의 저장된 주문도 남긴다
+    const prefilled: LineBase[] =
       keep?.mode === 'detail'
         ? keep.lines!.map((l) => ({ memberId: l.memberId, order: { menu: l.menu, temp: l.temp, ...(l.size ? { size: l.size } : {}) } }))
-        : (day?.items ?? []).filter((i) => !noDrink(i)).map((i) => ({ memberId: i.memberId, order: i }))
-    // 그날 주문이 없으면 휴가가 아닌 멤버로 줄을 만들어 메뉴를 직접 입력한다
-    const lines = ordered.length ? ordered : manualLines(data.members, data.absences, d, (day?.items ?? []).filter(noDrink).map((i) => i.memberId))
-    const participantsDefault = ordered.length
-      ? ordered.map((l) => l.memberId)
+        : [
+            ...resolved.filter((l) => l.status === 'order' && l.order).map((l) => ({ memberId: l.memberId, order: l.order! })),
+            ...saved.filter((i) => !data.members.some((m) => m.id === i.memberId)).map((i) => ({ memberId: i.memberId, order: i })),
+          ]
+    // 상세에는 휴가가 아닌 멤버 전원: 없는 사람은 직접 입력 ('안 마심'은 뺀다)
+    const skipped = resolved.filter((l) => l.status === 'skipped').map((l) => l.memberId)
+    const lines = detailLines({ prefilled, members: data.members, absences: data.absences, date: d, skipped, keepOrder: keep?.mode === 'detail' })
+    // 처음 모드와 '간단'의 마신 사람은 지금까지처럼 저장된 금액 줄·그날 저장된 주문을 기준으로 한다
+    const known = keep?.mode === 'detail' ? prefilled : saved
+    const participantsDefault = known.length
+      ? known.map((l) => l.memberId)
       : data.members.filter((m) => !isAbsent(m.id, d, data.absences)).map((m) => m.id)
     const form = initPricingForm({
       settings: data.settings,
@@ -209,7 +219,7 @@ function EditorBody({
       priceList: data.priceList,
       existing: keep,
       // 금액 없이 저장돼 있던 지난 기록은 '금액 없음'에서 시작 (기존 기록은 그대로 유지)
-      startMode: d === initialDate && existing && !existing.pricing ? 'none' : undefined,
+      startMode: d === initialDate && existing && !existing.pricing ? 'none' : defaultModeFor(data.settings, known.length > 0),
     })
     return { lines, form }
   }

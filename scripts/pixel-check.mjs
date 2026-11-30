@@ -48,6 +48,13 @@ const seed = {
 }
 
 const browser = await chromium.launch({ executablePath: CHROME, headless: true })
+// 브라우저가 자동 업데이트되면 글자 렌더링이 바뀔 수 있어, 기준을 찍은 버전을 함께 남기고 비교 때 알려 준다
+const version = browser.version()
+const envFile = path.join(baseDir, 'env.json')
+if (!update && fs.existsSync(envFile)) {
+  const was = JSON.parse(fs.readFileSync(envFile, 'utf8')).browser
+  if (was !== version) console.log(`주의: 기준은 브라우저 ${was}, 지금은 ${version}. 차이가 나면 직전 커밋에서 --update로 기준을 다시 만드세요`)
+}
 for (const scheme of ['light', 'dark']) {
   const ctx = await browser.newContext({ viewport: { width: 375, height: 800 }, deviceScaleFactor: 1, colorScheme: scheme, reducedMotion: 'reduce', locale: 'ko-KR' })
   await ctx.clock.install({ time: new Date('2026-11-18T10:00:00+09:00') })
@@ -75,6 +82,7 @@ for (const scheme of ['light', 'dark']) {
 await browser.close()
 
 if (update) {
+  fs.writeFileSync(envFile, JSON.stringify({ browser: version }))
   console.log(`기준 이미지 12장을 ${baseDir} 에 저장했어요`)
   process.exit(0)
 }

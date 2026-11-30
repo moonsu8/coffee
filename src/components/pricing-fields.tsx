@@ -60,7 +60,7 @@ export function PricingFields({ form, onChange, lines, idPrefix, allowNone }: Pr
         <>
           {manual && (
             <>
-              <p className="text-[13px] leading-snug text-ink-2">각자의 메뉴와 가격을 적어 주세요. 비워 둔 사람은 빼고 계산해요.</p>
+              <p className="text-[13px] leading-snug text-ink-2">주문이 없는 사람은 메뉴와 가격을 적어 주세요. 비워 둔 사람은 빼고 계산해요.</p>
               <datalist id={`${idPrefix}-menus`}>
                 {menuOptions.map((m) => (
                   <option key={m} value={m} />
