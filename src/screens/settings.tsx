@@ -269,7 +269,7 @@ function MemberRow({
       onDragEnd={onDrop}
       whileDrag={{ scale: 1.03, boxShadow: '0 16px 32px -12px rgb(62 39 35 / 0.35)' }}
       data-holding={holding || undefined}
-      className={cn('relative flex min-h-16 items-center rounded-[20px] bg-surface-2 pl-3 pr-1', holding && 'ring-2 ring-caramel')}
+      className={cn('relative flex min-h-16 select-none items-center rounded-[20px] bg-surface-2 pl-3 pr-1 [-webkit-touch-callout:none]', holding && 'ring-2 ring-caramel')}
     >
       <span className="w-5 text-center text-sm font-bold text-ink-2">{index + 1}</span>
       <button onClick={onEdit} className="flex min-h-14 flex-1 items-center gap-3 rounded-xl pl-2 text-left" aria-label={`${member.name} 수정`}>
