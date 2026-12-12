@@ -56,7 +56,8 @@ export function HistoryScreen() {
         subtitle="HISTORY"
         right={
           canWrite ? (
-            <Button size="sm" variant="dark" onClick={() => openAdd(today)}>
+            // 전역 button { color: inherit }가 글자색을 덮어 라이트 모드에서 안 보였다 → 이 버튼만 !로 지정
+            <Button size="sm" variant="dark" className="text-hero-ink!" onClick={() => openAdd(today)}>
               <Plus size={18} /> 기록 추가
             </Button>
           ) : undefined
