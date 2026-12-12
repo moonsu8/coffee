@@ -10,7 +10,7 @@ Vite + React 19 + TypeScript, Tailwind v4, shadcn 스타일 컴포넌트(Radix D
 - 경로 별칭 `@/` = `src/`
 
 ## 데이터
-- 타입: `src/types.ts`. **저장 구조(`AppData`, v4)는 `groups[]`**이고, 그룹 안에 `config`/`schedule`/members/records/absences/skipDays(+금액 기능이 있으면 `coffee`)가 있다. 화면·로직은 현재 그룹의 보기 `GroupView`(v2까지와 같은 모양: members, purchases, orders, priceList, settings…)를 쓴다(아래 "그룹" 참고). 날짜는 로컬 `YYYY-MM-DD` 문자열.
+- 타입: `src/types.ts`. **저장 구조(`AppData`, v5)는 `groups[]`**이고, 그룹 안에 `config`/`schedule`/members/records/absences/skipDays(+금액 기능이 있으면 `coffee`)가 있다. 화면·로직은 현재 그룹의 보기 `GroupView`(v2까지와 같은 모양: members, purchases, orders, priceList, settings…)를 쓴다(아래 "그룹" 참고). 날짜는 로컬 `YYYY-MM-DD` 문자열.
 - 구매 기록은 **날짜가 키**(하루 1건). absence에는 삭제용 `id`를 추가했고, member에는 선택값 `color`/`emoji`가 있다.
 - 저장: localStorage `coffee-duty:v1`. 비어 있으면 `public/data.json`(`BASE_URL` 기준)을 초기 데이터로 읽는다. (`src/lib/data.ts`)
 - 가져오기/초기화는 `parseAppData`가 검증·정규화(깨진 항목만 버림). 내보내기는 JSON 다운로드.
@@ -48,6 +48,13 @@ Vite + React 19 + TypeScript, Tailwind v4, shadcn 스타일 컴포넌트(Radix D
 - 휴가 "모든 그룹에 적용"(휴가 화면, 그룹 2개 이상일 때): 멤버가 그룹마다 따로라 **이름 일치**(앞뒤 공백 제거, `planAbsenceAll`)로 연결한다. 이름이 맞는 멤버가 없거나 같은 이름이 둘 이상인 그룹은 건너뛰고 몇 개 그룹에 적용됐는지 알린다. 이미 같은 휴가가 있으면 중복 생성하지 않는다. 삭제는 현재 그룹만 지운다.
 - 범위 밖(하지 않음): 템플릿 팩, 유료화, 그룹 간 멤버 공유/연결 ID.
 
+## 커피 심부름 (v5, 대표 구매·각자 부담)
+- 설정: `fairness: 'count'` + `config.settle: 'split'` + 주문. 판별은 `logic/rules.ts`(`isSplit`, `usesMoney`)만 쓴다. `usesMoney`(money 또는 심부름) = 주문·가격표·금액 입력·`coffee` 데이터, `fairness === 'money'`(= `template 'coffee'`) = 차액·커피 수지·당번 기준. 심부름은 **차액을 쌓지 않고 당번은 횟수 기준**이다.
+- 템플릿 `errand`([사 왔어요]). 금액 입력은 상세(기본)·간단·금액 없음, 간단에는 "메뉴 가격이 다르면 상세로 넣어 주세요" 안내.
+- 정산: `logic/settle.ts`(`settleUp`·`buildSettleText`, 배분은 `allocate` 그대로, 끝전은 사 온 사람). UI `components/settle-sheet.tsx` — 기록 직후, 홈 [보낼 돈 보기], 기록 탭 목록의 [보낼 돈 보기]. "보냈음" 관리는 없다. 앱은 돈을 다루지 않는다.
+- **송금 링크는 이 기기에만**(`lib/paylink.ts`, 키 `coffee-duty:pay-links`, 그룹·멤버별, `https`만). AppData·shadow·내보내기·서버에 넣지 않는다. 화면에 "링크를 열면 이름 일부가 보여요" 안내를 항상 둔다. 서버로 옮기면 새 id로 이어 준다(`copyPayLinks`).
+- 템플릿·팩 기획: `docs/TEMPLATES.md`.
+
 ## PWA 설치 안내
 - `src/lib/install.ts`: `detectEnv`(standalone / 인앱 / iOS / 기타 판별, 순수 함수), `isDismissed`(7일 숨김, localStorage `coffee-duty:install-dismissed`), `useInstall`. `beforeinstallprompt`/`appinstalled`는 React 마운트 전에 올 수 있어 **모듈 로드 시점**에 잡아 보관한다.
 - `src/components/install.tsx`: 홈 하단 `InstallBanner`(Android 설치 창 / iOS 안내 / 인앱 브라우저 안내)와 환경별 `InstallSheet`. 설정 화면의 "앱 설치 방법"도 같은 시트를 연다.
@@ -82,6 +89,7 @@ Vite + React 19 + TypeScript, Tailwind v4, shadcn 스타일 컴포넌트(Radix D
 - 앱보다 새로운 `schemaVersion`은 `FutureVersionError`로 읽지 않는다. localStorage가 미래 버전이면 앱이 "업데이트해 주세요" 화면만 띄우고 **저장을 막는다**(구버전 앱이 덮어써 잃는 것 방지).
 - 안전장치: 구버전을 처음 옮길 때 원본을 `coffee-duty:backup-before-v2`에 한 번 보관, 읽을 수 없는 저장값은 초기 데이터로 덮어쓰기 전에 `coffee-duty:corrupt-backup`에 보관. 저장 키 `coffee-duty:v1`은 그대로 쓴다.
 - **v3(그룹 도입)**: v1·v2 모두 `STEPS`를 거쳐 v3가 된다. v2 → v3는 기존 데이터 전부를 **id가 고정된(`g-coffee`) "커피" 그룹 하나**로 옮기고(members→members, purchases→records, 주문·가격표·사용자 메뉴·설정→`coffee`) 값은 건드리지 않는다. 몇 번을 옮겨도 결과가 같다(멱등). 원본은 처음 옮길 때 `coffee-duty:backup-before-v3`에 한 번 보관(v1은 `backup-before-v2`도).
+- **v5(심부름)**: v4 → v5는 **값을 바꾸지 않고 버전만** 올린다. v4 앱은 모르는 설정을 버리고 저장해 심부름 그룹의 주문·가격표를 지울 수 있어서다(v4 앱은 "업데이트해 주세요"가 된다). 원본은 `coffee-duty:backup-before-v5`에 한 번 보관. 변경 전 v4 견본(`logic/fixtures/v4-*.json`)으로 그룹·화면 값이 같은지 `errand.test.ts`가 고정한다. 테스트에서 "지금 버전"을 뜻하는 곳은 `SCHEMA_VERSION`을 쓴다.
 - **v4(요일·템플릿 설정)**: v3 → v4는 모든 그룹에 `schedule: 'weekdays'`와 `config`를 채우고 `template`을 지운다. 커피 그룹 → 커피 설정(주문 on, 테마 coffee), 일반 그룹 → 순번 기본 설정(직접 만들기, 횟수, 테마 coffee). 다른 값(멤버·기록·금액·휴가·주문 등)은 그대로. 단계에서 쓰는 설정은 `migrate.ts`에 **고정 리터럴**로 두어 템플릿 상수를 바꿔도 옛 데이터를 옮긴 결과가 달라지지 않는다. 원본은 처음 옮길 때 `coffee-duty:backup-before-v4`에 한 번 보관한다(`backup-before-v3`는 v1/v2 원본 전용이라 v3 데이터를 덮지 않는다). 이미 있는 값은 건드리지 않고 알 수 없는 값은 안전한 기본값(횟수·평일·테마 coffee)으로 정규화.
 - **옛 앱 보호 표식**: 저장·내보내기 JSON(`serialize`) 최상위에 빈 `members: []`를 항상 남긴다. 이미 배포된 v2 앱의 `migrate`는 "모양 검사(members 배열) → 버전 검사" 순서라서, 표식이 없으면 v3 데이터를 깨진 데이터로 보고 초기 데이터로 덮어쓴다. 표식이 있으면 `FutureVersionError`("업데이트해 주세요" 화면, 저장 안 함)가 된다. 새 코드의 `migrate`는 **버전 검사를 모양 검사보다 먼저** 한다. 구조를 또 바꿀 때도 이 표식을 유지한다(테스트 `shadow.test.ts`가 고정).
 - **shadow(마지막 정상 상태)**: 저장할 때마다 메인(`coffee-duty:v1`)과 함께 전체 데이터를 `coffee-duty:shadow`에도 쓴다(`updatedAt` 포함). 이미 배포된 옛 버전 앱(`42cb18e`)은 `schemaVersion`을 검사하지 않고 **열기만 해도** 아는 필드만 남겨 다시 저장해 `orders`·`priceList`·`pricing`·`favorite`·`settings`를 지우므로, 그 경우를 감지하기 위한 장치다. 옛 앱은 shadow 키를 모른다.
