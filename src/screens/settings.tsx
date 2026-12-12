@@ -1,5 +1,6 @@
 import { PrivacyHint } from '@/components/privacy-hint'
 import { Reorder, useDragControls } from 'framer-motion'
+import { useHoldDrag } from '@/lib/hold-drag'
 import { Download, GripVertical, History, Plus, RotateCcw, Smartphone, Trash2, Upload, X } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { Avatar } from '@/components/avatar'
@@ -79,7 +80,7 @@ export function SettingsScreen() {
               {data.emoji} {data.name} 그룹의 멤버예요
             </p>
           )}
-          <p className="mb-3 text-[13px] text-ink-2">손잡이를 잡고 끌어서 순서를 바꿔요. 순서는 같은 조건일 때 우선순위가 돼요.</p>
+          <p className="mb-3 text-[13px] text-ink-2">오른쪽 손잡이를 꾹 눌러 끌면 순서가 바뀌어요. 순서는 같은 조건일 때 우선순위가 돼요.</p>
           <Reorder.Group axis="y" values={ids} onReorder={setOrder} className="space-y-2">
             {list.map((m, i) => (
               <MemberRow
@@ -259,6 +260,7 @@ function MemberRow({
   onDelete: () => void
 }) {
   const controls = useDragControls()
+  const { holding, handleProps } = useHoldDrag(controls)
   return (
     <Reorder.Item
       value={member.id}
@@ -266,15 +268,9 @@ function MemberRow({
       dragControls={controls}
       onDragEnd={onDrop}
       whileDrag={{ scale: 1.03, boxShadow: '0 16px 32px -12px rgb(62 39 35 / 0.35)' }}
-      className="relative flex min-h-16 items-center rounded-[20px] bg-surface-2 pr-1"
+      data-holding={holding || undefined}
+      className={cn('relative flex min-h-16 items-center rounded-[20px] bg-surface-2 pl-3 pr-1', holding && 'ring-2 ring-caramel')}
     >
-      <button
-        aria-label={`${member.name} 순서 바꾸기`}
-        onPointerDown={(e) => controls.start(e)}
-        className="grid size-11 shrink-0 cursor-grab touch-none place-items-center text-ink-2 active:cursor-grabbing"
-      >
-        <GripVertical size={20} />
-      </button>
       <span className="w-5 text-center text-sm font-bold text-ink-2">{index + 1}</span>
       <button onClick={onEdit} className="flex min-h-14 flex-1 items-center gap-3 rounded-xl pl-2 text-left" aria-label={`${member.name} 수정`}>
         <Avatar member={member} size="sm" />
@@ -282,6 +278,13 @@ function MemberRow({
       </button>
       <button aria-label={`${member.name} 삭제`} onClick={onDelete} className="grid size-11 place-items-center rounded-full text-ink-2 hover:bg-danger/10 hover:text-danger">
         <Trash2 size={18} />
+      </button>
+      <button
+        aria-label={`${member.name} 순서 바꾸기`}
+        {...handleProps}
+        className="grid size-11 shrink-0 cursor-grab touch-pan-y select-none place-items-center text-ink-2 [-webkit-touch-callout:none] active:cursor-grabbing"
+      >
+        <GripVertical size={20} />
       </button>
     </Reorder.Item>
   )
