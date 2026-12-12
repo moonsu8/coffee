@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { migrate, serialize } from '../lib/migrate'
-import type { AppData, Group } from '../types'
+import { SCHEMA_VERSION, type AppData, type Group } from '../types'
 import {
   applyView,
   COFFEE_GROUP_ID,
@@ -63,7 +63,7 @@ describe('v1 → v3: 기존 데이터는 "커피" 그룹 하나로', () => {
   it('멤버·기록·휴가·쉬는 날이 값 그대로 커피 그룹에 들어간다', () => {
     const raw = v1()
     const out = migrate(raw, 99)
-    expect(out.schemaVersion).toBe(4)
+    expect(out.schemaVersion).toBe(SCHEMA_VERSION)
     expect(out.groups).toHaveLength(1)
     const g = coffeeOf(out)
     expect(g).toMatchObject({ id: COFFEE_GROUP_ID, name: '커피', emoji: '☕', schedule: 'weekdays' })
@@ -157,7 +157,7 @@ describe('v3 검증', () => {
     expect(() => migrate(root([]))).toThrow()
     expect(() => migrate(root([null, 5]))).toThrow()
     expect(() => migrate({ schemaVersion: 4 })).toThrow()
-    expect(() => migrate({ schemaVersion: 5, groups: [] })).toThrow(/업데이트/)
+    expect(() => migrate({ schemaVersion: SCHEMA_VERSION + 1, groups: [] })).toThrow(/업데이트/)
   })
 
   it('직렬화한 결과를 다시 읽으면 같다 (표식 members는 읽지 않는다)', () => {

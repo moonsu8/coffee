@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { migrate, serialize } from '../lib/migrate'
 import { legacyGroup } from '../lib/testing'
-import type { Group, Schedule } from '../types'
+import { SCHEMA_VERSION, type Group, type Schedule } from '../types'
 import { groupToView, newGroup, sharePrefix, termsOf, withGroupAdded, withGroupEdited } from './groups'
 import { forecastBuyers, getNextBuyer, isBusinessDay, nextBusinessDay, type BuyerContext } from './nextBuyer'
 import { isScheduledDay, normalizeSchedule, scheduleLabel } from './schedule'
@@ -224,7 +224,7 @@ describe('v3 → v4 마이그레이션', () => {
 
   it('모든 그룹이 평일이 되고, 커피는 커피 설정·일반은 순번 기본 설정을 받는다 (template 필드는 사라짐)', () => {
     const out = migrate(v3(), 1)
-    expect(out.schemaVersion).toBe(4)
+    expect(out.schemaVersion).toBe(SCHEMA_VERSION)
     expect(out.groups.map((g) => g.schedule)).toEqual(['weekdays', 'weekdays'])
     expect(out.groups[0].config).toEqual({
       presetId: 'coffee',
@@ -262,9 +262,9 @@ describe('v3 → v4 마이그레이션', () => {
     expect(again).toEqual(once)
   })
 
-  it('v1·v2 데이터도 단계를 거쳐 v4가 된다 (커피 그룹, 평일)', () => {
+  it('v1·v2 데이터도 단계를 거쳐 최신 버전이 된다 (커피 그룹, 평일)', () => {
     const out = migrate({ members: [{ id: 'a', name: '가', order: 1 }], purchases: [{ date: '2026-11-02', memberId: 'a' }], absences: [], skipDays: [] }, 5)
-    expect(out.schemaVersion).toBe(4)
+    expect(out.schemaVersion).toBe(SCHEMA_VERSION)
     expect(out.groups[0]).toMatchObject({ id: 'g-coffee', schedule: 'weekdays' })
     expect(out.groups[0].config.presetId).toBe('coffee')
   })
@@ -273,7 +273,7 @@ describe('v3 → v4 마이그레이션', () => {
     expect(JSON.parse(serialize(migrate(v3(), 1))).members).toEqual([])
   })
 
-  it('v5 이상은 읽지 않는다', () => {
-    expect(() => migrate({ schemaVersion: 5, groups: [] })).toThrow(/업데이트/)
+  it('앱보다 새로운 버전은 읽지 않는다', () => {
+    expect(() => migrate({ schemaVersion: SCHEMA_VERSION + 1, groups: [] })).toThrow(/업데이트/)
   })
 })

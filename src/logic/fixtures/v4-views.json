@@ -1,0 +1,539 @@
+[
+ {
+  "groupId": "g-fix",
+  "name": "커피",
+  "template": "coffee",
+  "emoji": "☕",
+  "config": {
+   "presetId": "coffee",
+   "actionLabel": "샀어요",
+   "fairness": "money",
+   "orders": true,
+   "memoPlaceholder": "예) 아아 6잔, 디저트 포함",
+   "shareFormat": "☕",
+   "themeId": "coffee"
+  },
+  "schedule": [
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "hasOrders": true,
+  "members": [
+   {
+    "id": "m1",
+    "name": "가람",
+    "order": 1,
+    "color": "#C8553D",
+    "emoji": "🐻",
+    "favorite": {
+     "menu": "아메리카노",
+     "temp": "ice",
+     "size": "M",
+     "shot": 1,
+     "memo": "연하게"
+    }
+   },
+   {
+    "id": "m2",
+    "name": "나래",
+    "order": 2
+   },
+   {
+    "id": "m3",
+    "name": "다온",
+    "order": 5,
+    "color": "#5F86A6"
+   }
+  ],
+  "purchases": [
+   {
+    "date": "2026-11-16",
+    "memberId": "m1",
+    "memo": "첫 기록"
+   },
+   {
+    "date": "2026-11-17",
+    "memberId": "m2",
+    "pricing": {
+     "mode": "detail",
+     "total": 9500,
+     "lines": [
+      {
+       "memberId": "m1",
+       "menu": "아메리카노",
+       "temp": "ice",
+       "size": "M",
+       "price": 4500
+      },
+      {
+       "memberId": "m2",
+       "menu": "라떼",
+       "temp": "hot",
+       "price": 5000
+      }
+     ]
+    }
+   },
+   {
+    "date": "2026-11-18",
+    "memberId": "gone",
+    "pricing": {
+     "mode": "simple",
+     "total": 12000,
+     "participants": [
+      "m1",
+      "gone",
+      "m3"
+     ]
+    }
+   }
+  ],
+  "absences": [
+   {
+    "id": "a1",
+    "memberId": "m3",
+    "from": "2026-11-19",
+    "to": "2026-11-20"
+   }
+  ],
+  "skipDays": [
+   "2026-12-25"
+  ],
+  "orders": [
+   {
+    "date": "2026-11-17",
+    "updatedAt": 1763000000000,
+    "items": [
+     {
+      "memberId": "m1",
+      "menu": "아메리카노",
+      "temp": "ice",
+      "size": "M"
+     },
+     {
+      "memberId": "m2",
+      "menu": "안 마심",
+      "temp": "ice",
+      "skipped": true
+     }
+    ]
+   }
+  ],
+  "customMenus": [
+   "유자차"
+  ],
+  "priceList": [
+   {
+    "cafeBrandId": "default",
+    "menu": "아메리카노",
+    "temp": "ice",
+    "size": "M",
+    "price": 4500,
+    "updatedAt": 1763000000000
+   }
+  ],
+  "settings": {
+   "buyerRule": "balance",
+   "defaultPriceMode": "detail",
+   "balanceSince": "2026-11-01"
+  }
+ },
+ {
+  "groupId": "g-gen",
+  "name": "청소",
+  "template": "general",
+  "emoji": "🧹",
+  "config": {
+   "presetId": "custom",
+   "actionLabel": "했어요",
+   "fairness": "count",
+   "orders": false,
+   "memoPlaceholder": "예) 간단한 메모",
+   "shareFormat": "{emoji} {name}",
+   "themeId": "coffee"
+  },
+  "schedule": "weekdays",
+  "hasOrders": false,
+  "members": [
+   {
+    "id": "x1",
+    "name": "라온",
+    "order": 1
+   }
+  ],
+  "purchases": [
+   {
+    "date": "2026-11-17",
+    "memberId": "x1",
+    "memo": "화장실"
+   }
+  ],
+  "absences": [],
+  "skipDays": [],
+  "orders": [],
+  "customMenus": [],
+  "priceList": [],
+  "settings": {
+   "buyerRule": "count",
+   "defaultPriceMode": "none"
+  }
+ },
+ {
+  "groupId": "g-coffee",
+  "name": "커피",
+  "template": "coffee",
+  "emoji": "☕",
+  "config": {
+   "presetId": "coffee",
+   "actionLabel": "샀어요",
+   "fairness": "money",
+   "orders": true,
+   "memoPlaceholder": "예) 아아 6잔, 디저트 포함",
+   "shareFormat": "☕",
+   "themeId": "coffee"
+  },
+  "schedule": "weekdays",
+  "hasOrders": true,
+  "members": [
+   {
+    "id": "coffee-m",
+    "name": "가람",
+    "order": 1
+   }
+  ],
+  "purchases": [
+   {
+    "date": "2026-11-17",
+    "memberId": "coffee-m"
+   }
+  ],
+  "absences": [],
+  "skipDays": [],
+  "orders": [],
+  "customMenus": [],
+  "priceList": [],
+  "settings": {
+   "buyerRule": "count",
+   "defaultPriceMode": "none"
+  }
+ },
+ {
+  "groupId": "g-lunch",
+  "name": "점심 쏘기",
+  "template": "coffee",
+  "emoji": "🍱",
+  "config": {
+   "presetId": "lunch",
+   "actionLabel": "쐈어요",
+   "fairness": "money",
+   "orders": false,
+   "memoPlaceholder": "예) 김치찜 6인",
+   "shareFormat": "{emoji} {name}",
+   "themeId": "lunch"
+  },
+  "schedule": "weekdays",
+  "hasOrders": false,
+  "members": [
+   {
+    "id": "lunch-m",
+    "name": "가람",
+    "order": 1
+   }
+  ],
+  "purchases": [
+   {
+    "date": "2026-11-17",
+    "memberId": "lunch-m"
+   }
+  ],
+  "absences": [],
+  "skipDays": [],
+  "orders": [],
+  "customMenus": [],
+  "priceList": [],
+  "settings": {
+   "buyerRule": "count",
+   "defaultPriceMode": "none"
+  }
+ },
+ {
+  "groupId": "g-notes",
+  "name": "회의록",
+  "template": "general",
+  "emoji": "📝",
+  "config": {
+   "presetId": "notes",
+   "actionLabel": "썼어요",
+   "fairness": "count",
+   "orders": false,
+   "memoPlaceholder": "예) 주간 회의",
+   "shareFormat": "{emoji} {name}",
+   "themeId": "notes"
+  },
+  "schedule": "weekdays",
+  "hasOrders": false,
+  "members": [
+   {
+    "id": "notes-m",
+    "name": "가람",
+    "order": 1
+   }
+  ],
+  "purchases": [
+   {
+    "date": "2026-11-17",
+    "memberId": "notes-m"
+   }
+  ],
+  "absences": [],
+  "skipDays": [],
+  "orders": [],
+  "customMenus": [],
+  "priceList": [],
+  "settings": {
+   "buyerRule": "count",
+   "defaultPriceMode": "none"
+  }
+ },
+ {
+  "groupId": "g-stage",
+  "name": "발표",
+  "template": "general",
+  "emoji": "🎤",
+  "config": {
+   "presetId": "stage",
+   "actionLabel": "발표했어요",
+   "fairness": "count",
+   "orders": false,
+   "memoPlaceholder": "예) 발표 주제",
+   "shareFormat": "{emoji} {name}",
+   "themeId": "stage"
+  },
+  "schedule": [
+   5
+  ],
+  "hasOrders": false,
+  "members": [
+   {
+    "id": "stage-m",
+    "name": "가람",
+    "order": 1
+   }
+  ],
+  "purchases": [
+   {
+    "date": "2026-11-17",
+    "memberId": "stage-m"
+   }
+  ],
+  "absences": [],
+  "skipDays": [],
+  "orders": [],
+  "customMenus": [],
+  "priceList": [],
+  "settings": {
+   "buyerRule": "count",
+   "defaultPriceMode": "none"
+  }
+ },
+ {
+  "groupId": "g-clean",
+  "name": "청소",
+  "template": "general",
+  "emoji": "🧹",
+  "config": {
+   "presetId": "clean",
+   "actionLabel": "청소했어요",
+   "fairness": "count",
+   "orders": false,
+   "memoPlaceholder": "예) 간단한 메모",
+   "shareFormat": "{emoji} {name}",
+   "themeId": "clean"
+  },
+  "schedule": "weekdays",
+  "hasOrders": false,
+  "members": [
+   {
+    "id": "clean-m",
+    "name": "가람",
+    "order": 1
+   }
+  ],
+  "purchases": [
+   {
+    "date": "2026-11-17",
+    "memberId": "clean-m"
+   }
+  ],
+  "absences": [],
+  "skipDays": [],
+  "orders": [],
+  "customMenus": [],
+  "priceList": [],
+  "settings": {
+   "buyerRule": "count",
+   "defaultPriceMode": "none"
+  }
+ },
+ {
+  "groupId": "g-recycle",
+  "name": "분리수거",
+  "template": "general",
+  "emoji": "♻️",
+  "config": {
+   "presetId": "recycle",
+   "actionLabel": "버렸어요",
+   "fairness": "count",
+   "orders": false,
+   "memoPlaceholder": "예) 간단한 메모",
+   "shareFormat": "{emoji} {name}",
+   "themeId": "recycle"
+  },
+  "schedule": [
+   3
+  ],
+  "hasOrders": false,
+  "members": [
+   {
+    "id": "recycle-m",
+    "name": "가람",
+    "order": 1
+   }
+  ],
+  "purchases": [
+   {
+    "date": "2026-11-17",
+    "memberId": "recycle-m"
+   }
+  ],
+  "absences": [],
+  "skipDays": [],
+  "orders": [],
+  "customMenus": [],
+  "priceList": [],
+  "settings": {
+   "buyerRule": "count",
+   "defaultPriceMode": "none"
+  }
+ },
+ {
+  "groupId": "g-dishes",
+  "name": "설거지",
+  "template": "general",
+  "emoji": "🍽️",
+  "config": {
+   "presetId": "dishes",
+   "actionLabel": "설거지했어요",
+   "fairness": "count",
+   "orders": false,
+   "memoPlaceholder": "예) 간단한 메모",
+   "shareFormat": "{emoji} {name}",
+   "themeId": "dishes"
+  },
+  "schedule": "weekdays",
+  "hasOrders": false,
+  "members": [
+   {
+    "id": "dishes-m",
+    "name": "가람",
+    "order": 1
+   }
+  ],
+  "purchases": [
+   {
+    "date": "2026-11-17",
+    "memberId": "dishes-m"
+   }
+  ],
+  "absences": [],
+  "skipDays": [],
+  "orders": [],
+  "customMenus": [],
+  "priceList": [],
+  "settings": {
+   "buyerRule": "count",
+   "defaultPriceMode": "none"
+  }
+ },
+ {
+  "groupId": "g-walk",
+  "name": "산책",
+  "template": "general",
+  "emoji": "🚶",
+  "config": {
+   "presetId": "walk",
+   "actionLabel": "다녀왔어요",
+   "fairness": "count",
+   "orders": false,
+   "memoPlaceholder": "예) 간단한 메모",
+   "shareFormat": "{emoji} {name}",
+   "themeId": "walk"
+  },
+  "schedule": "weekdays",
+  "hasOrders": false,
+  "members": [
+   {
+    "id": "walk-m",
+    "name": "가람",
+    "order": 1
+   }
+  ],
+  "purchases": [
+   {
+    "date": "2026-11-17",
+    "memberId": "walk-m"
+   }
+  ],
+  "absences": [],
+  "skipDays": [],
+  "orders": [],
+  "customMenus": [],
+  "priceList": [],
+  "settings": {
+   "buyerRule": "count",
+   "defaultPriceMode": "none"
+  }
+ },
+ {
+  "groupId": "g-custom",
+  "name": "내 그룹",
+  "template": "general",
+  "emoji": "✨",
+  "config": {
+   "presetId": "custom",
+   "actionLabel": "했어요",
+   "fairness": "count",
+   "orders": false,
+   "memoPlaceholder": "예) 간단한 메모",
+   "shareFormat": "{emoji} {name}",
+   "themeId": "coffee"
+  },
+  "schedule": "weekdays",
+  "hasOrders": false,
+  "members": [
+   {
+    "id": "custom-m",
+    "name": "가람",
+    "order": 1
+   }
+  ],
+  "purchases": [
+   {
+    "date": "2026-11-17",
+    "memberId": "custom-m"
+   }
+  ],
+  "absences": [],
+  "skipDays": [],
+  "orders": [],
+  "customMenus": [],
+  "priceList": [],
+  "settings": {
+   "buyerRule": "count",
+   "defaultPriceMode": "none"
+  }
+ }
+]

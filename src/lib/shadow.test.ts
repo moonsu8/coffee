@@ -17,7 +17,7 @@ import { formatSavedAt } from './format'
 import { migrate, serialize } from './migrate'
 import { groupToView, withGroupAdded } from '../logic/groups'
 import { legacyGroup } from './testing'
-import type { AppData } from '../types'
+import { SCHEMA_VERSION, type AppData } from '../types'
 
 class MemoryStorage implements StorageLike {
   map = new Map<string, string>()
@@ -163,7 +163,7 @@ describe('옛 버전 앱의 덮어쓰기 감지', () => {
     expect(isOverwrittenByOldApp(v2Raw(500), shadow)).toBe(true) // v2 모양, 더 오래됨
     expect(isOverwrittenByOldApp(v2Raw(1000), shadow)).toBe(false) // 같은 시점의 저장 = 정상
     expect(isOverwrittenByOldApp(v2Raw(5000), shadow)).toBe(false) // 메인이 더 최신
-    expect(isOverwrittenByOldApp({ schemaVersion: 4, groups: [] }, shadow)).toBe(false) // 메인이 최신 버전이면 정상
+    expect(isOverwrittenByOldApp({ schemaVersion: SCHEMA_VERSION, groups: [] }, shadow)).toBe(false) // 메인이 최신 버전이면 정상
     expect(isOverwrittenByOldApp({ schemaVersion: 3, groups: [], updatedAt: 1000 }, shadow)).toBe(false) // v3 앱이 함께 쓴 메인(같은 시점) = 정상
     expect(isOverwrittenByOldApp({ schemaVersion: 3, groups: [], updatedAt: 500 }, shadow)).toBe(true) // v3 메인이 더 오래됨
     expect(isOverwrittenByOldApp({ members: [] }, null)).toBe(false)
@@ -248,7 +248,7 @@ describe('되돌리기 / 그대로 두기', () => {
     saveData(r.data, st) // 이후 저장은 shadow를 새 상태로 갱신
     expect(st.getItem(SHADOW_PREV_KEY)).toBe(shadowRaw) // 보관본은 그대로
     expect(readShadow(st)!.data.groups).toHaveLength(1) // shadow는 지금 상태
-    expect(JSON.parse(st.getItem(KEY)!).schemaVersion).toBe(4)
+    expect(JSON.parse(st.getItem(KEY)!).schemaVersion).toBe(SCHEMA_VERSION)
     expect((await loadInitialData(st, initial)).recovery).toBeUndefined()
     expect(readShadow(st, SHADOW_PREV_KEY)!.data.groups).toHaveLength(2) // 정상 상태였던 데이터는 살아 있다
   })
@@ -270,7 +270,7 @@ describe('shadow가 없거나 깨졌을 때는 무시', () => {
     ['빈 문자열', ''],
     ['객체가 아님', '123'],
     ['v1 모양(schemaVersion 없음)', oldMain],
-    ['더 새로운 버전(v4)', JSON.stringify({ schemaVersion: 4, members: [], groups: [] })],
+    ['더 새로운 버전', JSON.stringify({ schemaVersion: SCHEMA_VERSION + 1, members: [], groups: [] })],
     ['v3인데 groups가 없음', JSON.stringify({ schemaVersion: 3, members: [] })],
     ['v3인데 groups가 비어 있음', JSON.stringify({ schemaVersion: 3, members: [], groups: [] })],
   ]

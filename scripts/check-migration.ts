@@ -1,19 +1,19 @@
 /**
- * 일회성 검증: backup/*.json (총무 폰에서 내보낸 실제 데이터)을 최신 구조(v4)로 마이그레이션하고,
+ * 일회성 검증: backup/*.json (총무 폰에서 내보낸 실제 데이터)을 최신 구조로 마이그레이션하고,
  * 멤버·기록(구매)·휴가·쉬는 날·주문·금액·가격표·설정이 개수와 값까지 그대로인지 확인한다.
  *
  *   npm run check:migration
  *
  * - v1/v2 파일: 전부 "커피" 그룹 하나로 옮겨졌는지(값 비교)
  * - v3 파일: 그룹마다 값이 그대로이고, 모든 그룹이 평일(weekdays) + 템플릿에 맞는 설정을 받았는지
- * - v4 파일: 그룹마다 왕복(읽기→저장→읽기) 결과가 원본과 같은지(요일·설정 포함)
+ * - v4·v5 파일: 그룹마다 왕복(읽기→저장→읽기) 결과가 원본과 같은지(요일·설정 포함)
  * - 원본 파일은 읽기만 한다 (수정하지 않음)
  * - 실명·메모 등 내용은 출력하지 않는다. 개수와 일치 여부만 출력한다
  */
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { migrate, serialize, versionOf } from '../src/lib/migrate'
-import type { Group } from '../src/types'
+import { SCHEMA_VERSION, type Group } from '../src/types'
 
 type R = Record<string, unknown>
 const dir = join(import.meta.dirname, '..', 'backup')
@@ -138,7 +138,7 @@ function check(file: string): { sections: { title: string; rows: Row[] }[]; extr
   const expect = (label: string, ok: boolean) => extra.push(`${ok ? '✓' : '✗'} ${label}`)
   const sections: { title: string; rows: Row[] }[] = []
 
-  expect(`schemaVersion ${version} → ${out.schemaVersion}`, out.schemaVersion === 4)
+  expect(`schemaVersion ${version} → ${out.schemaVersion}`, out.schemaVersion === SCHEMA_VERSION)
 
   if (version < 3) {
     // v1/v2 → 전부 "커피" 그룹 하나

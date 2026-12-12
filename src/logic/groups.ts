@@ -1,4 +1,5 @@
 import type { AppData, Absence, CoffeeData, DateStr, Group, GroupConfig, GroupView, Member, Schedule, Settings, Template } from '../types'
+import { isSplit, usesMoney } from './rules'
 import { normalizeSchedule } from './schedule'
 import { themeOf } from './themes'
 import { configOf, presetById } from './templates'
@@ -40,7 +41,10 @@ export function newGroup(id: string, input: NewGroupInput): Group {
     records: [],
     absences: [],
     skipDays: [],
-    ...(input.config.fairness === 'money' ? { coffee: emptyCoffee() } : {}),
+    // 심부름은 금액 입력의 기본이 '상세' (각자 자기 주문 금액을 보낸다)
+    ...(usesMoney(input.config)
+      ? { coffee: isSplit(input.config) ? { ...emptyCoffee(), settings: { ...DEFAULT_SETTINGS, defaultPriceMode: 'detail' as const } } : emptyCoffee() }
+      : {}),
   }
 }
 
@@ -52,7 +56,7 @@ export const defaultCoffeeGroup = (): Group => {
 
 /** 저장 구조(그룹) → 화면/로직이 쓰는 보기. 금액 기능이 없으면 커피 전용 값은 빈 기본값 */
 export function groupToView(g: Group): GroupView {
-  const money = g.config.fairness === 'money'
+  const money = usesMoney(g.config)
   const c = money ? (g.coffee ?? emptyCoffee()) : emptyCoffee()
   return {
     groupId: g.id,
@@ -86,7 +90,7 @@ export function applyView(g: Group, v: GroupView): Group {
     absences: v.absences,
     skipDays: v.skipDays,
   }
-  return g.config.fairness === 'money'
+  return usesMoney(g.config)
     ? { ...base, coffee: { orders: v.orders, customMenus: v.customMenus, priceList: v.priceList, settings: v.settings } }
     : base
 }

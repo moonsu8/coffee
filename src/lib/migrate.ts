@@ -1,3 +1,4 @@
+import { usesMoney } from '../logic/rules'
 import {
   SCHEMA_VERSION,
   type AppData,
@@ -117,7 +118,15 @@ function v3ToV4(d: Raw): Raw {
   }
 }
 
-const STEPS: Record<number, (d: Raw, now: number) => Raw> = { 1: v1ToV2, 2: v2ToV3, 3: v3ToV4 }
+/**
+ * v4 → v5: 심부름(config.settle)이 생겼다. 기존 값은 하나도 바꾸지 않고 버전만 올린다.
+ * 버전을 올리는 이유: v4 앱은 모르는 설정을 버리고 저장해, 심부름 그룹의 주문·가격표를 지울 수 있다.
+ */
+function v4ToV5(d: Raw): Raw {
+  return { ...d, schemaVersion: 5 }
+}
+
+const STEPS: Record<number, (d: Raw, now: number) => Raw> = { 1: v1ToV2, 2: v2ToV3, 3: v3ToV4, 4: v4ToV5 }
 
 export function versionOf(input: unknown): number {
   return isObj(input) && typeof input.schemaVersion === 'number' ? input.schemaVersion : 1
@@ -289,11 +298,13 @@ function readConfig(v: unknown): GroupConfig {
   const c = isObj(v) ? v : {}
   // 알 수 없는 값은 순번만 쓰는 기본 설정으로 (금액·주문 기능을 잘못 켜지 않도록)
   const fairness = c.fairness === 'money' ? 'money' : 'count'
+  const settle = fairness === 'count' && c.settle === 'split' ? ({ settle: 'split' } as const) : {}
   return {
     presetId: str(c.presetId) ?? 'custom',
     actionLabel: str(c.actionLabel) ?? '했어요',
     fairness,
-    orders: fairness === 'money' && c.orders === true,
+    ...settle,
+    orders: usesMoney({ fairness, ...settle }) && c.orders === true,
     memoPlaceholder: str(c.memoPlaceholder) ?? '예) 간단한 메모',
     shareFormat: str(c.shareFormat) ?? '{emoji} {name}',
     themeId: (THEME_IDS as readonly unknown[]).includes(c.themeId) ? (c.themeId as ThemeId) : 'coffee',
@@ -303,7 +314,7 @@ function readConfig(v: unknown): GroupConfig {
 function normalizeGroup(raw: unknown, usedIds: Set<string>): Group | null {
   if (!isObj(raw)) return null
   const config = readConfig(raw.config)
-  const money = config.fairness === 'money'
+  const money = usesMoney(config)
   const id = typeof raw.id === 'string' && raw.id && !usedIds.has(raw.id) ? raw.id : uid()
   usedIds.add(id)
   const coffee = isObj(raw.coffee) ? raw.coffee : {}

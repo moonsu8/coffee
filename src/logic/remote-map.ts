@@ -1,3 +1,4 @@
+import { usesMoney } from './rules'
 import type { Absence, DateStr, DayOrder, Group, GroupConfig, Member, Order, OrderItem, PriceEntry, Pricing, Purchase, Schedule, Settings } from '../types'
 
 /**
@@ -155,7 +156,7 @@ export function rowsToGroup(rows: GroupRows): Group {
     absences,
     skipDays,
   }
-  if (rows.group.config.fairness === 'money') {
+  if (usesMoney(rows.group.config)) {
     const prices = rows.prices ? payloadCodec.decode<PricesRow['payload']>(rows.prices.payload, {} as PricesRow['payload']) : null
     const orders: DayOrder[] = [...rows.orders].sort(byDate).map((r) => {
       const p = payloadCodec.decode<OrderRow['payload']>(r.payload, { items: [], updatedAt: 0 })

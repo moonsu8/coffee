@@ -1,7 +1,7 @@
 export type DateStr = string // 'YYYY-MM-DD' (로컬 날짜)
 
 /** 데이터 구조 버전. 구조를 바꿀 때마다 올리고 lib/migrate.ts에 이전 단계를 추가한다 */
-export const SCHEMA_VERSION = 4
+export const SCHEMA_VERSION = 5
 
 export type Temp = 'ice' | 'hot'
 export type Size = 'S' | 'M' | 'L'
@@ -102,6 +102,8 @@ export interface GroupConfig {
   presetId: string // 어떤 템플릿으로 만들었는지(참고용). 'coffee'면 커피 전용 문구를 그대로 쓴다
   actionLabel: string // 완료 버튼 문구 ("샀어요", "했어요" …)
   fairness: 'count' | 'money' // 공평함 기준: 횟수 / 금액(주문·금액·차액 기능)
+  /** 'split' = 심부름: 당번이 사 오고 그날 각자 보낸다(fairness 'count'와 함께만). 없으면 기존 동작 (v5) */
+  settle?: 'split'
   orders: boolean // 오늘의 주문(메뉴 취합) 사용. money일 때만 의미 있음
   memoPlaceholder: string
   shareFormat: string // 공유 텍스트 머리말. {emoji} {name} 치환
@@ -127,7 +129,7 @@ export interface Group {
   records: Purchase[] // 날짜별 기록 (커피는 구매, 일반은 담당 기록). 날짜가 키
   absences: Absence[]
   skipDays: DateStr[]
-  coffee?: CoffeeData // config.fairness가 'money'일 때만
+  coffee?: CoffeeData // 금액·주문을 쓰는 그룹만 (logic/rules.ts usesMoney: 'money' 또는 심부름)
 }
 
 /** 저장되는 전체 데이터 (v4) */
@@ -148,7 +150,7 @@ export interface GroupView {
   emoji: string
   config: GroupConfig
   schedule: Schedule
-  hasOrders: boolean // 오늘의 주문 기능 (money이면서 config.orders)
+  hasOrders: boolean // 오늘의 주문 기능 (usesMoney이면서 config.orders)
   members: Member[]
   purchases: Purchase[] // = group.records
   absences: Absence[]

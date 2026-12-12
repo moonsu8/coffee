@@ -20,6 +20,7 @@ export const RESTORE_BACKUP_KEY = 'coffee-duty:backup-before-restore' // 되돌�
 const BACKUP_V2_KEY = 'coffee-duty:backup-before-v2' // v1 → v2 마이그레이션 직전 원본
 const BACKUP_V3_KEY = 'coffee-duty:backup-before-v3' // v1/v2 → v3(그룹 도입) 마이그레이션 직전 원본
 const BACKUP_V4_KEY = 'coffee-duty:backup-before-v4' // v1~v3 → v4(요일·템플릿 설정) 마이그레이션 직전 원본
+const BACKUP_V5_KEY = 'coffee-duty:backup-before-v5' // v4 이하 → v5(심부름) 마이그레이션 직전 원본
 export const ACTIVE_GROUP_KEY = 'coffee-duty:active-group' // 이 기기에서 보고 있는 그룹 (데이터가 아니라 기기별 화면 상태)
 const CORRUPT_KEY = 'coffee-duty:corrupt-backup' // 읽을 수 없던 저장값 원본
 
@@ -135,6 +136,7 @@ export async function loadInitialData(
     if (from < 2 && !read(storage, BACKUP_V2_KEY)) write(storage, BACKUP_V2_KEY, raw)
     if (from < 3 && !read(storage, BACKUP_V3_KEY)) write(storage, BACKUP_V3_KEY, raw)
     if (from < 4 && !read(storage, BACKUP_V4_KEY)) write(storage, BACKUP_V4_KEY, raw)
+    if (from < 5 && !read(storage, BACKUP_V5_KEY)) write(storage, BACKUP_V5_KEY, raw)
     const shadow = readShadow(storage)
     if (isOverwrittenByOldApp(json, shadow)) return { data, recovery: toRecovery(shadow!) }
     return { data }
