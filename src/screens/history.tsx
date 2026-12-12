@@ -17,6 +17,7 @@ import { formatShort, monthKey, weekdayKo } from '@/logic/dates'
 import { diffPrices, defaultModeFor, warnsOnClear } from '@/logic/fairness'
 import { isAbsent, isBusinessDay } from '@/logic/nextBuyer'
 import { resolveOrder } from '@/logic/order'
+import { isDateTaken } from '@/logic/record-form'
 import { isSplit, usesMoney } from '@/logic/rules'
 import { settleUp } from '@/logic/settle'
 import { SettleSheet } from '@/components/settle-sheet'
@@ -34,11 +35,13 @@ export function HistoryScreen() {
   const toast = useToast()
   const [view, setView] = useState<View>('calendar')
   const [month, setMonth] = useState(monthKey(today))
-  const [editingRaw, setEditing] = useState<DateStr | null>(null)
+  const [editingRaw, setEditing] = useState<EditorTarget | null>(null)
   const editing = canWrite ? editingRaw : null // 읽기 전용 그룹은 수정 시트를 열지 않는다
 
   const monthPurchases = data.purchases.filter((p) => p.date.startsWith(month)).sort((a, b) => (a.date < b.date ? 1 : -1))
   const byDate = new Map(data.purchases.map((p) => [p.date, p]))
+  const openAdd = (date: DateStr) => setEditing({ date, mode: 'add' })
+  const openEdit = (date: DateStr) => setEditing({ date, mode: 'edit' })
   const usedMembers = [...new Set(monthPurchases.map((p) => p.memberId))].map((id) => memberById(id)).filter(Boolean)
 
   const del = (date: DateStr) => {
@@ -53,7 +56,7 @@ export function HistoryScreen() {
         subtitle="HISTORY"
         right={
           canWrite ? (
-            <Button size="sm" variant="dark" onClick={() => setEditing(today)}>
+            <Button size="sm" variant="dark" onClick={() => openAdd(today)}>
               <Plus size={18} /> 기록 추가
             </Button>
           ) : undefined
@@ -78,7 +81,7 @@ export function HistoryScreen() {
                 <MonthGrid
                   month={month}
                   today={today}
-                  onSelect={setEditing}
+                  onSelect={(d) => (byDate.has(d) ? openEdit(d) : openAdd(d))}
                   dayLabel={(d) => {
                     const p = byDate.get(d)
                     return `${formatShort(d)} ${p ? memberById(p.memberId)?.name + terms.calSuffix : '기록 없음'}`
@@ -116,7 +119,7 @@ export function HistoryScreen() {
                     illustration={<EmptyArt />}
                     title="이 달엔 아직 기록이 없어요"
                     body={terms.emptyHistory}
-                    action={canWrite ? <Button onClick={() => setEditing(today)}>오늘 기록하기</Button> : undefined}
+                    action={canWrite ? <Button onClick={() => openAdd(today)}>오늘 기록하기</Button> : undefined}
                   />
                 </Card>
               ) : (
@@ -127,7 +130,7 @@ export function HistoryScreen() {
                       const day = data.orders.find((o) => o.date === p.date)
                       return (
                         <li key={p.date} className="overflow-hidden rounded-[20px] bg-surface shadow-card">
-                          <SwipeRow label={`${formatShort(p.date)} ${m?.name ?? ''}`} onEdit={() => setEditing(p.date)} onDelete={() => del(p.date)} disabled={!canWrite}>
+                          <SwipeRow label={`${formatShort(p.date)} ${m?.name ?? ''}`} onEdit={() => openEdit(p.date)} onDelete={() => del(p.date)} disabled={!canWrite}>
                             <div className="flex min-h-[68px] items-center gap-3.5 px-4 py-3">
                               <Avatar member={m} size="md" />
                               <div className="min-w-0 flex-1">
@@ -158,48 +161,57 @@ export function HistoryScreen() {
         </AnimatePresence>
       </div>
 
-      <PurchaseEditor date={editing} onClose={() => setEditing(null)} onSaved={(d) => split && setSettling(d)} />
+      <PurchaseEditor target={editing} onEdit={openEdit} onClose={() => setEditing(null)} onSaved={(d) => split && setSettling(d)} />
       <SettleSheet date={settling} onClose={() => setSettling(null)} />
     </div>
   )
 }
 
+type EditorTarget = { date: DateStr; mode: 'add' | 'edit' }
+
 /** 구매 기록 등록/수정/삭제 시트 (과거 날짜도 가능) */
-function PurchaseEditor({ date, onClose, onSaved }: { date: DateStr | null; onClose: () => void; onSaved: (date: DateStr) => void }) {
-  const { data, terms, today, savePurchase, removePurchase } = useStore()
+function PurchaseEditor({ target, onEdit, onClose, onSaved }: { target: EditorTarget | null; onEdit: (date: DateStr) => void; onClose: () => void; onSaved: (date: DateStr) => void }) {
+  const { terms, today, savePurchase, removePurchase } = useStore()
   const toast = useToast()
-  // 닫히는 애니메이션 동안에도 내용이 유지되도록 마지막 날짜를 기억 (시트가 언마운트되면 폼 상태는 자동 초기화)
-  const last = useRef<DateStr>(date ?? today)
-  if (date) last.current = date
+  // 닫히는 애니메이션 동안에도 내용이 유지되도록 마지막 대상을 기억 (시트가 언마운트되면 폼 상태는 자동 초기화)
+  const last = useRef<EditorTarget>(target ?? { date: today, mode: 'add' })
+  if (target) last.current = target
   const shown = last.current
   return (
-    <Sheet open={!!date} onOpenChange={(o) => !o && onClose()} title={data.purchases.some((p) => p.date === shown) ? `${terms.recordNoun} 수정` : `${terms.recordNoun} 추가`}>
-      <EditorBody onSaved={onSaved} initialDate={shown} onClose={onClose} save={savePurchase} remove={removePurchase} toast={toast} />
+    <Sheet open={!!target} onOpenChange={(o) => !o && onClose()} title={`${terms.recordNoun} ${shown.mode === 'edit' ? '수정' : '추가'}`}>
+      <EditorBody key={`${shown.mode}:${shown.date}`} onSaved={onSaved} onEdit={onEdit} mode={shown.mode} initialDate={shown.date} onClose={onClose} save={savePurchase} remove={removePurchase} toast={toast} />
     </Sheet>
   )
 }
 
 function EditorBody({
+  mode,
   initialDate,
   onClose,
   onSaved,
+  onEdit,
   save,
   remove,
   toast,
 }: {
+  mode: EditorTarget['mode']
   initialDate: DateStr
   onClose: () => void
   onSaved: (date: DateStr) => void
+  onEdit: (date: DateStr) => void
   save: ReturnType<typeof useStore>['savePurchase']
   remove: ReturnType<typeof useStore>['removePurchase']
   toast: ReturnType<typeof useToast>
 }) {
   const { data, terms, today, savePrices } = useStore()
-  const existing = data.purchases.find((p) => p.date === initialDate)
+  // 새 기록은 그 날짜에 기록이 있어도 빈 폼에서 시작한다 (기존 값을 불러오거나 덮어쓰지 않는다)
+  const existing = mode === 'edit' ? data.purchases.find((p) => p.date === initialDate) : undefined
   const [date, setDate] = useState(initialDate)
   const [memberId, setMemberId] = useState<string | null>(existing?.memberId ?? null)
   const [memo, setMemo] = useState(existing?.memo ?? '')
-  const clash = date !== initialDate && data.purchases.some((p) => p.date === date)
+  // 저장한 뒤 닫히는 동안에는 방금 저장한 기록을 '이미 있음'으로 보지 않는다
+  const [saved, setSaved] = useState(false)
+  const taken = !saved && isDateTaken(data.purchases, date, mode === 'edit' ? initialDate : null)
   const [warnClear, setWarnClear] = useState(false)
 
   // 금액 입력 대상: 기존 상세 기록이면 저장된 줄, 아니면 그날 주문 스냅샷. 날짜를 바꾸면 폼을 다시 만든다
@@ -245,7 +257,8 @@ function EditorBody({
   const pricing: Pricing | undefined = usesMoney(data.config) && form.mode !== 'none' ? built.pricing : undefined
 
   const doSave = () => {
-    if (!memberId) return
+    if (!memberId || taken) return
+    setSaved(true)
     if (form.mode === 'detail' && form.saveToList && data.hasOrders) savePrices(diffPrices(data.priceList, priceInputsOf(form, lines)))
     // 날짜를 옮긴 수정이면 원래 날짜의 기록은 지운다
     const undoOld = existing && date !== initialDate ? remove(initialDate) : undefined
@@ -276,7 +289,17 @@ function EditorBody({
           onChange={(e) => e.target.value && setDate(e.target.value)}
           className="min-h-12 w-full rounded-2xl border border-line bg-surface-2 px-4 text-base font-semibold"
         />
-        {clash && <p className="mt-1.5 text-[13px] text-caramel-ink">이 날은 이미 기록이 있어요. 저장하면 덮어써요.</p>}
+        {taken && mode === 'add' && (
+          <div className="mt-1.5 flex items-center justify-between gap-3">
+            <p role="alert" className="text-[13px] text-caramel-ink">이 날은 이미 기록이 있어요. 수정할까요?</p>
+            <Button variant="soft" size="sm" onClick={() => onEdit(date)}>
+              수정하기
+            </Button>
+          </div>
+        )}
+        {taken && mode === 'edit' && (
+          <p role="alert" className="mt-1.5 text-[13px] text-caramel-ink">이 날은 이미 기록이 있어요. 다른 날짜를 골라 주세요.</p>
+        )}
       </div>
       <div>
         <p className="mb-2 text-sm font-semibold text-ink-2">{terms.whoField}</p>
@@ -325,7 +348,7 @@ function EditorBody({
         <Button
           size="lg"
           className="flex-1"
-          disabled={!memberId || !built.ok}
+          disabled={!memberId || !built.ok || taken}
           onClick={() => {
             // 차액 기준에서 금액을 지우면 당번 순서가 달라질 수 있어 먼저 확인
             if (

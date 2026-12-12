@@ -34,6 +34,7 @@ Vite + React 19 + TypeScript, Tailwind v4, shadcn 스타일 컴포넌트(Radix D
 - 토스트(`components/toast.tsx`)는 되돌리기 콜백을 받는다. store의 save/remove 함수는 undo 함수를 반환한다.
 - 애니메이션은 `MotionConfig reducedMotion="user"` + CSS `prefers-reduced-motion`으로 최소화, 컨페티는 `disableForReducedMotion`.
 - **바텀시트(`components/ui/sheet.tsx`) 규칙**: 구조는 헤더(손잡이·제목) / 가운데 스크롤 영역 / 하단 고정 푸터(`SheetFooter`) / 안전영역 여백. **끌어서 닫기는 손잡이에만** 건다(`dragControls` + `dragListener={false}`). **시트 컨테이너나 스크롤 영역에 `drag`를 걸지 말 것** — Framer Motion이 그 요소에 `touch-action: pan-x`를 걸어 세로 스와이프 스크롤이 안 된다(안드로이드에서 내용이 안 움직이고 저장 버튼에 못 가던 버그의 원인). 스크롤 영역은 `flex-1 min-h-0 overflow-y-auto overscroll-contain touch-pan-y`, 최대 높이는 `100dvh` 기준. 내용이 긴 폼의 저장·추가 같은 주요 버튼은 폼 안에서 `<SheetFooter>`로 감싸 하단에 고정한다(시트가 푸터 영역으로 옮겨 그리며, 폼 상태는 그대로 쓴다). `index.html`의 viewport에 `interactive-widget=resizes-content`가 있어 안드로이드 키보드가 올라와도 하단 버튼이 키보드 위에 보인다.
+- **기록 추가/수정(`screens/history.tsx`)**: [기록 추가]는 항상 새 기록(빈 폼)으로 연다. 고른 날짜에 이미 기록이 있으면 "수정할까요?"와 [수정하기]를 보이고 저장을 막는다. 수정에서 날짜를 바꿀 때도 차 있는 날짜로는 저장할 수 없다(덮어쓰기 없음, `logic/record-form.ts` `isDateTaken`). 캘린더는 기록 있는 날 = 수정, 빈 날 = 추가.
 - 화면: `src/screens/` (home, history, absences, stats, settings). 탭 전환은 `App.tsx`에서 방향별 슬라이드.
 
 ## 그룹 (돌아가며 하는 일 엔진, v3 → v4에서 요일·템플릿 추가)
