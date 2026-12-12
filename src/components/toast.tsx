@@ -58,7 +58,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                       item.onAction?.()
                       dismiss()
                     }}
-                    className="min-h-11 rounded-xl px-4 text-[15px] font-bold text-hero-accent hover:bg-white/10"
+                    className="min-h-11 rounded-xl px-4 text-[15px] font-bold text-hero-accent hover:bg-white/8"
                   >
                     {item.actionLabel}
                   </button>

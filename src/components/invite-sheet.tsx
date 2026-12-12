@@ -187,7 +187,7 @@ export function InviteSheet({ shared, onClose }: { shared: SharedGroup | null; o
                   <p className="text-xs text-ink-2">
                     {formatExpiry(inv.expires_at)} · {inv.uses}/{inv.max_uses}명 참여{inv.requires_approval ? ' · 승인 필요' : ''}
                   </p>
-                  <button onClick={() => void revoke(inv.code)} className={cn('min-h-9 rounded-full px-3 text-xs font-bold', confirmCode === inv.code ? 'bg-danger/15 text-danger' : 'text-ink-2')}>
+                  <button onClick={() => void revoke(inv.code)} className={cn('min-h-9 rounded-full px-3 text-xs font-bold', confirmCode === inv.code ? 'bg-danger/10 text-danger' : 'text-ink-2')}>
                     {confirmCode === inv.code ? '한 번 더 누르면 취소' : '코드 취소'}
                   </button>
                 </div>

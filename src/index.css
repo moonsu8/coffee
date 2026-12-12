@@ -25,7 +25,7 @@
   --accent-rgb: 224 142 69;
   --mint: #8fbfa8;
   --mint-ink: #2d6652;
-  --danger: #b0402b;
+  --danger: #9f3523;
   --shadow-card: 0 10px 28px -10px rgb(62 39 35 / 0.14), 0 1px 3px rgb(62 39 35 / 0.06);
   --shadow-pop: 0 18px 40px -12px rgb(62 39 35 / 0.28);
   --hero-glow: rgb(224 142 69 / 0.28);
@@ -102,9 +102,9 @@ body {
   }
 }
 
+/* 글자색은 여기서 정하지 않는다: 레이어 밖 규칙은 Tailwind의 text-* 클래스를 덮는다 (기본 color: inherit은 preflight가 @layer base에서 해 준다) */
 button {
   font: inherit;
-  color: inherit;
   cursor: pointer;
 }
 :focus-visible {

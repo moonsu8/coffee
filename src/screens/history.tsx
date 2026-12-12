@@ -56,8 +56,7 @@ export function HistoryScreen() {
         subtitle="HISTORY"
         right={
           canWrite ? (
-            // 전역 button { color: inherit }가 글자색을 덮어 라이트 모드에서 안 보였다 → 이 버튼만 !로 지정
-            <Button size="sm" variant="dark" className="text-hero-ink!" onClick={() => openAdd(today)}>
+            <Button size="sm" variant="dark" onClick={() => openAdd(today)}>
               <Plus size={18} /> 기록 추가
             </Button>
           ) : undefined
@@ -87,7 +86,8 @@ export function HistoryScreen() {
                     const p = byDate.get(d)
                     return `${formatShort(d)} ${p ? memberById(p.memberId)?.name + terms.calSuffix : '기록 없음'}`
                   }}
-                  dayClassName={(d) => (!isBusinessDay(d, data.skipDays, data.schedule) ? 'opacity-60' : '')}
+                  // 쉬는 요일·휴일은 보조 글자색으로 (흐림 처리는 글자 대비가 AA에 못 미친다). 일요일은 빨강 그대로
+                  dayClassName={(d) => (!isBusinessDay(d, data.skipDays, data.schedule) && weekdayKo(d) !== '일' ? 'text-ink-2' : '')}
                   renderDay={(d) => {
                     const p = byDate.get(d)
                     if (p) {

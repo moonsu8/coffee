@@ -14,7 +14,7 @@ export const buttonVariants = cva(
         soft: 'bg-surface-2 text-ink hover:brightness-95',
         outline: 'border border-line bg-surface text-ink hover:bg-surface-2',
         ghost: 'text-ink-2 hover:bg-surface-2',
-        danger: 'bg-danger/12 text-danger hover:bg-danger/20',
+        danger: 'bg-danger/10 text-danger hover:bg-danger/12',
       },
       size: {
         md: 'min-h-12 rounded-2xl px-5 text-[15px]',

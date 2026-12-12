@@ -82,7 +82,7 @@ function Sample({ id, scheme }: { id: ThemeId; scheme: 'light' | 'dark' }) {
           <span className="rounded-full bg-surface-2 px-3 py-1 text-caramel-ink">포인트(글자)</span>
           <span className="rounded-full bg-caramel/25 px-3 py-1 text-ink">보는 중</span>
           <span className="rounded-full bg-mint/30 px-3 py-1 text-mint-ink">휴가</span>
-          <span className="rounded-full bg-danger/12 px-3 py-1 text-danger">삭제</span>
+          <span className="rounded-full bg-danger/10 px-3 py-1 text-danger">삭제</span>
         </div>
         <div className="mt-3 flex gap-2">
           <span className="grid min-h-11 flex-1 place-items-center rounded-2xl bg-caramel text-[15px] font-semibold text-on-caramel">기본 버튼</span>

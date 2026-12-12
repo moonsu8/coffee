@@ -63,6 +63,11 @@ describe('커피 테마 = 지금 index.css 그대로 (기존 커피 화면 불�
   const darkBlock = css.match(/@media \(prefers-color-scheme: dark\)\s*\{\s*:root\s*\{([^}]*)\}/)![1]
   const dark = { ...root, ...vars(darkBlock) }
 
+  it('전역 button 규칙이 글자색을 정하지 않는다 (레이어 밖 color는 text-* 클래스를 덮는다)', () => {
+    const rule = css.match(/^button\s*\{([^}]*)\}/m)![1]
+    expect(rule).not.toMatch(/(^|[;{\s])color\s*:/)
+  })
+
   const norm = (v: string) => v.toLowerCase().replace(/\s+/g, ' ')
   for (const [scheme, actual] of [['light', root], ['dark', dark]] as const) {
     it(`${scheme}: THEMES.coffee가 만든 변수가 index.css 값과 같다`, () => {

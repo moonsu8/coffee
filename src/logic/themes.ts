@@ -46,7 +46,7 @@ export interface Theme {
 
 /** 의미 색: 테마와 무관하게 고정 (휴가=민트, 경고=danger). 표면 위 글자 대비만 테마마다 검사한다 */
 export const SEMANTIC = {
-  light: { mint: '#8fbfa8', mintInk: '#2d6652', danger: '#b0402b' },
+  light: { mint: '#8fbfa8', mintInk: '#2d6652', danger: '#9f3523' },
   dark: { mint: '#8fbfa8', mintInk: '#9fd3bc', danger: '#f2907a' },
 }
 
@@ -331,5 +331,42 @@ export function contrastPairs(id: ThemeId, scheme: 'light' | 'dark'): ContrastPa
     { name: '히어로 포인트 글자 / 진한 면', fg: p.heroAccent, bg: p.deep, min: AA },
     { name: '휴가 글자 / 카드', fg: s.mintInk, bg: p.surface, min: AA },
     { name: '경고 글자 / 카드', fg: s.danger, bg: p.surface, min: AA },
+    ...buttonContrastPairs(p, s).map(([name, fg, bg]) => ({ name: `버튼: ${name}`, fg, bg, min: AA })),
+  ]
+}
+
+/** 반투명 배경(`bg-danger/12` 등)이 아래 면 위에 겹쳐 보이는 색 */
+export function mix(top: string, under: string, alpha: number): string {
+  const [a, b] = [top, under].map((h) => parseInt(h.slice(1), 16))
+  return '#' + [16, 8, 0].map((n) => Math.round(((a >> n) & 255) * alpha + ((b >> n) & 255) * (1 - alpha)).toString(16).padStart(2, '0')).join('')
+}
+
+/** 버튼에 지정한 글자색·배경색 조합 [이름, 글자, 배경]. 버튼 색 클래스를 새로 쓰면 여기에도 추가한다 */
+function buttonContrastPairs(p: Palette, s: (typeof SEMANTIC)['light']): [string, string, string][] {
+  const [white, black, deleteRed] = ['#ffffff', '#000000', '#a63a26']
+  const faces = [['카드', p.surface], ['배경', p.bg], ['보조면', p.surface2]] as const
+  return [
+    ['primary', p.onAccent, p.accent],
+    ['dark', p.heroInk, p.deep],
+    ['soft', p.ink, p.surface2],
+    ['outline', p.ink, p.surface],
+    ...faces.map(([n, bg]): [string, string, string] => [`ghost / ${n}`, p.ink2, bg]),
+    // 위험 버튼: 옅은 빨강 면 위 빨강 글자 (ui/button danger와 '한 번 더' 확인 칩)
+    ...faces.flatMap(([n, bg]): [string, string, string][] => [
+      [`danger / ${n}`, s.danger, mix(s.danger, bg, 0.1)],
+      [`danger hover / ${n}`, s.danger, mix(s.danger, bg, 0.12)],
+      [`경고 글자 버튼 / ${n}`, s.danger, bg],
+    ]),
+    ['히어로 반투명', p.heroInk, mix(white, p.deep, 0.1)],
+    ['히어로 반투명 hover', p.heroInk, mix(white, p.deep, 0.15)],
+    ['히어로 글자 링크', p.heroInk2, p.deep],
+    ['히어로 글자 링크 hover', p.heroInk2, mix(white, p.deep, 0.05)],
+    ['토스트 되돌리기', p.heroAccent, mix(white, p.deep, 0.08)],
+    ['선택 칸 15%', p.ink, mix(p.accent, p.surface2, 0.15)],
+    ['선택 칸 30%', p.ink, mix(p.accent, p.surface2, 0.3)],
+    ['밀어서 삭제', white, deleteRed],
+    ['목록 포인트 글자', p.accentInk, p.surface],
+    ['휴가 기간 끝 날짜', '#1d3a2e', s.mint],
+    ['안내 닫기 hover', p.ink2, mix(black, p.surface2, 0.05)],
   ]
 }

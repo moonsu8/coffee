@@ -220,7 +220,7 @@ export function ManageSheet({ shared, onClose }: { shared: SharedGroup | null; o
                   onClick={() => void remove(v)}
                   disabled={!online}
                   aria-label={`${viewerLabel(v, i)} 내보내기`}
-                  className={cn('min-h-9 rounded-full px-3 text-xs font-bold', confirmUser === v.user_id ? 'bg-danger/15 text-danger' : 'text-ink-2')}
+                  className={cn('min-h-9 rounded-full px-3 text-xs font-bold', confirmUser === v.user_id ? 'bg-danger/10 text-danger' : 'text-ink-2')}
                 >
                   {confirmUser === v.user_id ? (
                     '한 번 더 누르면 내보내요'
