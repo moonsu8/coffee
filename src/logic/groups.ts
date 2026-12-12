@@ -170,6 +170,32 @@ export const TERMS: Record<Template, Terms> = {
   },
 }
 
+/** 커피 심부름: 당번이 사 오고 각자 보낸다 */
+const ERRAND_TERMS: Terms = {
+  ...TERMS.coffee,
+  heroEyebrow: "TODAY'S ERRAND",
+  doneBadge: '오늘 심부름 완료',
+  lastLabel: '마지막 심부름',
+  never: '아직 한 번도 안 다녀왔어요',
+  doneBtn: '사 왔어요',
+  otherBtn: '다른 사람이 사 왔어요',
+  changeBuyer: '다녀온 사람 변경',
+  whoSheet: '누가 사 왔어요?',
+  changeSheet: '다녀온 사람을 바꿀까요?',
+  recordNoun: '심부름 기록',
+  whoField: '누가 사 왔나요?',
+  calSuffix: ' 심부름',
+  calHint: '날짜를 누르면 그날의 심부름 기록을 남길 수 있어요',
+  emptyHistory: '첫 심부름을 기록하면 여기에 차곡차곡 쌓여요.',
+  emptyMembers: '함께 마실 동료를 먼저 추가해 주세요.',
+  kingEyebrow: 'ERRAND KING',
+  kingTitle: '이번 달 심부름왕 👑',
+  kingCount: (n) => `${n}번 다녀왔어요`,
+  kingEmpty: '이번 달엔 아직 기록이 없어요. 첫 번째 심부름꾼은 누구일까요?',
+  countTitle: '1인당 심부름 횟수',
+  statsEmpty: '심부름을 기록하면 여기에 막대그래프가 그려져요.',
+}
+
 /**
  * 그룹 설정(config)에서 용어를 만든다. 커피 템플릿과 기본 문구("했어요")는 지금 문구 그대로이고,
  * 다른 버튼 문구는 일반 용어에 그 문구를 끼워 만든다.
@@ -182,6 +208,7 @@ export function termsOf(c: GroupConfig): Terms {
 
 function baseTerms(c: GroupConfig): Terms {
   if (c.presetId === 'coffee') return TERMS.coffee
+  if (c.presetId === 'errand') return ERRAND_TERMS
   const a = c.actionLabel
   if (a === '했어요') return TERMS.general
   const g = TERMS.general

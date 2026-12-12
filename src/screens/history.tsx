@@ -17,6 +17,9 @@ import { formatShort, monthKey, weekdayKo } from '@/logic/dates'
 import { diffPrices, defaultModeFor, warnsOnClear } from '@/logic/fairness'
 import { isAbsent, isBusinessDay } from '@/logic/nextBuyer'
 import { resolveOrder } from '@/logic/order'
+import { isSplit, usesMoney } from '@/logic/rules'
+import { settleUp } from '@/logic/settle'
+import { SettleSheet } from '@/components/settle-sheet'
 import { buildPricing, detailLines, initPricingForm, priceInputsOf, type LineBase } from '@/logic/pricing-form'
 import { useStore } from '@/store/store'
 import type { DateStr, Pricing } from '@/types'
@@ -26,6 +29,8 @@ type View = 'calendar' | 'list'
 export function HistoryScreen() {
   const { data, terms, today, memberById, removePurchase, access } = useStore()
   const canWrite = access.canWrite
+  const split = isSplit(data.config)
+  const [settling, setSettling] = useState<DateStr | null>(null)
   const toast = useToast()
   const [view, setView] = useState<View>('calendar')
   const [month, setMonth] = useState(monthKey(today))
@@ -136,6 +141,11 @@ export function HistoryScreen() {
                             </div>
                           </SwipeRow>
                           {day && data.hasOrders && <OrderHistory day={day} />}
+                          {split && settleUp(p, data.members) && (
+                            <button onClick={() => setSettling(p.date)} className="flex min-h-11 w-full items-center justify-center border-t border-line text-[14px] font-bold text-caramel-ink">
+                              보낼 돈 보기
+                            </button>
+                          )}
                         </li>
                       )
                     })}
@@ -148,13 +158,14 @@ export function HistoryScreen() {
         </AnimatePresence>
       </div>
 
-      <PurchaseEditor date={editing} onClose={() => setEditing(null)} />
+      <PurchaseEditor date={editing} onClose={() => setEditing(null)} onSaved={(d) => split && setSettling(d)} />
+      <SettleSheet date={settling} onClose={() => setSettling(null)} />
     </div>
   )
 }
 
 /** 구매 기록 등록/수정/삭제 시트 (과거 날짜도 가능) */
-function PurchaseEditor({ date, onClose }: { date: DateStr | null; onClose: () => void }) {
+function PurchaseEditor({ date, onClose, onSaved }: { date: DateStr | null; onClose: () => void; onSaved: (date: DateStr) => void }) {
   const { data, terms, today, savePurchase, removePurchase } = useStore()
   const toast = useToast()
   // 닫히는 애니메이션 동안에도 내용이 유지되도록 마지막 날짜를 기억 (시트가 언마운트되면 폼 상태는 자동 초기화)
@@ -163,7 +174,7 @@ function PurchaseEditor({ date, onClose }: { date: DateStr | null; onClose: () =
   const shown = last.current
   return (
     <Sheet open={!!date} onOpenChange={(o) => !o && onClose()} title={data.purchases.some((p) => p.date === shown) ? `${terms.recordNoun} 수정` : `${terms.recordNoun} 추가`}>
-      <EditorBody initialDate={shown} onClose={onClose} save={savePurchase} remove={removePurchase} toast={toast} />
+      <EditorBody onSaved={onSaved} initialDate={shown} onClose={onClose} save={savePurchase} remove={removePurchase} toast={toast} />
     </Sheet>
   )
 }
@@ -171,12 +182,14 @@ function PurchaseEditor({ date, onClose }: { date: DateStr | null; onClose: () =
 function EditorBody({
   initialDate,
   onClose,
+  onSaved,
   save,
   remove,
   toast,
 }: {
   initialDate: DateStr
   onClose: () => void
+  onSaved: (date: DateStr) => void
   save: ReturnType<typeof useStore>['savePurchase']
   remove: ReturnType<typeof useStore>['removePurchase']
   toast: ReturnType<typeof useToast>
@@ -219,7 +232,8 @@ function EditorBody({
       priceList: data.priceList,
       existing: keep,
       // 금액 없이 저장돼 있던 지난 기록은 '금액 없음'에서 시작 (기존 기록은 그대로 유지)
-      startMode: d === initialDate && existing && !existing.pricing ? 'none' : defaultModeFor(data.settings, known.length > 0),
+      // 심부름의 새 기록은 주문이 없어도 '상세'에서 시작한다
+      startMode: d === initialDate && existing && !existing.pricing ? 'none' : isSplit(data.config) ? 'detail' : defaultModeFor(data.settings, known.length > 0),
     })
     return { lines, form }
   }
@@ -228,7 +242,7 @@ function EditorBody({
   const { lines, form } = setup
   const built = buildPricing(form, lines)
   // 금액은 커피 그룹에서만 다룬다
-  const pricing: Pricing | undefined = data.template === 'coffee' && form.mode !== 'none' ? built.pricing : undefined
+  const pricing: Pricing | undefined = usesMoney(data.config) && form.mode !== 'none' ? built.pricing : undefined
 
   const doSave = () => {
     if (!memberId) return
@@ -237,6 +251,7 @@ function EditorBody({
     const undoOld = existing && date !== initialDate ? remove(initialDate) : undefined
     const undo = save({ date, memberId, memo, ...(pricing ? { pricing } : {}) })
     onClose()
+    if (pricing) onSaved(date)
     toast({
       message: `${formatShort(date)} 기록을 저장했어요`,
       actionLabel: '되돌리기',
@@ -281,7 +296,7 @@ function EditorBody({
         />
         <PrivacyHint kind="memo" />
       </div>
-      {data.template === 'coffee' && (
+      {usesMoney(data.config) && (
         <div>
           <p className="mb-2 text-sm font-semibold text-ink-2">금액 (선택)</p>
           <PricingFields

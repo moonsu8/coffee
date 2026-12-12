@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { diffPrices, type PriceInput } from '@/logic/fairness'
 import { isAbsent } from '@/logic/nextBuyer'
 import { resolveOrder } from '@/logic/order'
+import { isSplit } from '@/logic/rules'
 import { buildPricing, detailLines, initPricingForm, priceInputsOf, type LineBase } from '@/logic/pricing-form'
 import { useStore } from '@/store/store'
 import type { DateStr, Pricing } from '@/types'
@@ -20,12 +21,13 @@ interface Props {
 
 /** [샀어요] 금액 시트: 메뉴별 가격 + 자동 합계 + 영수증 총액 */
 export function PricePurchaseSheet({ open, memberId, date, onClose, onConfirm }: Props) {
-  const { memberById } = useStore()
+  const { memberById, data } = useStore()
+  const split = isSplit(data.config)
   const last = useRef(memberId ?? '')
   if (memberId) last.current = memberId
   const buyer = memberById(last.current)
   return (
-    <Sheet open={open} onOpenChange={(o) => !o && onClose()} title={buyer ? `${buyer.name}님이 샀어요` : '구매 금액'} description="금액을 적어 두면 공평하게 정산할 수 있어요">
+    <Sheet open={open} onOpenChange={(o) => !o && onClose()} title={buyer ? `${buyer.name}님이 ${split ? '사 왔어요' : '샀어요'}` : '구매 금액'} description={split ? '금액을 적으면 각자 보낼 돈을 계산해 드려요' : '금액을 적어 두면 공평하게 정산할 수 있어요'}>
       <Body memberId={last.current} date={date} onConfirm={onConfirm} />
     </Sheet>
   )
@@ -44,7 +46,8 @@ function Body({ memberId, date, onConfirm }: { memberId: string; date: DateStr; 
     : data.members.filter((m) => !isAbsent(m.id, date, data.absences)).map((m) => m.id)
 
   const [form, setForm] = useState(() =>
-    initPricingForm({ settings: data.settings, lines, participantsDefault, priceList: data.priceList }),
+    // 심부름은 주문이 없어도 '상세'에서 시작한다(각자 자기 주문 금액)
+    initPricingForm({ settings: data.settings, lines, participantsDefault, priceList: data.priceList, startMode: isSplit(data.config) ? 'detail' : undefined }),
   )
   const b = buildPricing(form, lines)
 

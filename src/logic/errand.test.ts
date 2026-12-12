@@ -6,7 +6,9 @@ import { parseSnapshot } from '../remote/snapshot'
 import { SCHEMA_VERSION, type Group, type GroupConfig } from '../types'
 import v4Raw from './fixtures/v4-all-templates.json'
 import v4Views from './fixtures/v4-views.json'
-import { editGroup, groupToView, newGroup } from './groups'
+import { editGroup, groupToView, newGroup, termsOf } from './groups'
+import { getNextBuyer } from './nextBuyer'
+import { configOf, presetById } from './templates'
 import { applyOps, diffGroups, groupToRows, rowsToGroup } from './remote-map'
 import { isSplit, usesMoney } from './rules'
 
@@ -121,5 +123,22 @@ describe('모르는 설정 필드는 서버 저장에서 지워지지 않는다'
     const after = { ...before, config: { ...before.config, actionLabel: '했어요' } }
     const patch = diffGroups(before, after)[0] as unknown as { patch: { config: Record<string, unknown> } }
     expect(patch.patch.config.future).toEqual({ keep: 1 })
+  })
+})
+
+describe('커피 심부름 템플릿', () => {
+  const p = presetById('errand')
+  it('버튼 [사 왔어요], 횟수 기준, 주문 사용, 저장 설정에 settle', () => {
+    expect(configOf(p)).toMatchObject({ actionLabel: '사 왔어요', fairness: 'count', settle: 'split', orders: true })
+    expect(termsOf(configOf(p))).toMatchObject({ doneBtn: '사 왔어요', otherBtn: '다른 사람이 사 왔어요' })
+  })
+  it('당번은 횟수 기준이고, 금액이 있어도 차액은 순번에 영향을 주지 않는다', () => {
+    const v = groupToView({
+      ...newGroup('n', { name: 'n', emoji: '☕', config: configOf(p), schedule: 'weekdays' }),
+      members: [{ id: 'a', name: 'A', order: 1 }, { id: 'b', name: 'B', order: 2 }],
+      records: [{ date: '2026-12-07', memberId: 'a', pricing: { mode: 'detail', total: 100000, lines: [{ memberId: 'b', menu: '아메리카노', temp: 'ice', price: 100000 }] } }],
+    })
+    expect(v.settings.buyerRule).toBe('count')
+    expect(getNextBuyer('2026-12-08', v)?.id).toBe('b')
   })
 })

@@ -5,6 +5,7 @@ import { allowedModes, diffPrices, lookupPrice } from '@/logic/fairness'
 import { activeLines, buildPricing, orderOf, priceInputsOf, setManualOrder, type LineBase, type PricingForm } from '@/logic/pricing-form'
 import { findPreset, NO_DRINK, PRESET_MENUS, TEMP_LABEL } from '@/logic/menu'
 import { compactLabel } from '@/logic/order'
+import { isSplit } from '@/logic/rules'
 import { useStore } from '@/store/store'
 import type { PriceMode, Temp } from '@/types'
 import { Avatar } from './avatar'
@@ -29,6 +30,7 @@ interface Props {
 export function PricingFields({ form, onChange, lines, idPrefix, allowNone }: Props) {
   const { data, memberById } = useStore()
   const rule = data.settings.buyerRule
+  const split = isSplit(data.config)
   const set = (p: Partial<PricingForm>) => onChange({ ...form, ...p })
   const b = buildPricing(form, lines)
 
@@ -188,6 +190,7 @@ export function PricingFields({ form, onChange, lines, idPrefix, allowNone }: Pr
 
       {form.mode === 'simple' && (
         <>
+          {split && <p className="text-[13px] leading-snug text-ink-2">메뉴 가격이 다르면 상세로 넣어 주세요.</p>}
           <div className="flex items-center justify-between gap-3 rounded-2xl bg-surface-2 p-3.5">
             <label htmlFor={`${idPrefix}-simple-total`} className="text-[15px] font-semibold">
               영수증 총액
@@ -235,7 +238,7 @@ export function PricingFields({ form, onChange, lines, idPrefix, allowNone }: Pr
 
       {form.mode === 'none' && (
         <p className="rounded-2xl bg-surface-2 p-3.5 text-[14px] leading-relaxed text-ink-2">
-          금액을 기록하지 않아요. 이 기록은 차액 계산에서 빠져요.
+          {split ? '금액을 기록하지 않아요. 보낼 돈도 계산하지 않아요.' : '금액을 기록하지 않아요. 이 기록은 차액 계산에서 빠져요.'}
         </p>
       )}
     </div>

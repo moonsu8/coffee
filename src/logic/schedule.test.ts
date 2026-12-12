@@ -109,13 +109,13 @@ describe('기존 커피 그룹 회귀 (schedule 없음 = 평일)', () => {
 
 describe('템플릿 프리셋', () => {
   it('요청한 9개 프리셋이 있고 id가 겹치지 않는다', () => {
-    expect(PRESETS.map((p) => p.id)).toEqual(['coffee', 'lunch', 'notes', 'stage', 'clean', 'recycle', 'dishes', 'walk', CUSTOM_PRESET_ID])
+    expect(PRESETS.map((p) => p.id)).toEqual(['coffee', 'errand', 'lunch', 'notes', 'stage', 'clean', 'recycle', 'dishes', 'walk', CUSTOM_PRESET_ID])
     expect(new Set(PRESETS.map((p) => p.id)).size).toBe(PRESETS.length)
   })
 
   it('커피·점심은 money, 나머지는 count. 주문은 커피만', () => {
     expect(PRESETS.filter((p) => p.fairness === 'money').map((p) => p.id)).toEqual(['coffee', 'lunch'])
-    expect(PRESETS.filter((p) => p.orders).map((p) => p.id)).toEqual(['coffee'])
+    expect(PRESETS.filter((p) => p.orders).map((p) => p.id)).toEqual(['coffee', 'errand'])
   })
 
   it('점심(money, 주문 없음): 금액 기능은 켜지고 주문 카드는 없다', () => {

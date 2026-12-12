@@ -1,4 +1,5 @@
 import type { GroupConfig, Schedule, ThemeId } from '../types'
+import { isSplit, usesMoney } from './rules'
 
 /**
  * 템플릿 프리셋(코드 상수). 그룹을 만들 때 값이 그룹에 복사되므로
@@ -12,6 +13,8 @@ export interface TemplatePreset {
   actionLabel: string
   schedule: Schedule
   fairness: 'count' | 'money'
+  /** 'split' = 심부름(당번이 사 오고 각자 보낸다) */
+  settle?: 'split'
   orders: boolean
   memoPlaceholder: string
   shareFormat: string
@@ -34,6 +37,20 @@ export const PRESETS: TemplatePreset[] = [
     fairness: 'money',
     orders: true,
     memoPlaceholder: '예) 아아 6잔, 디저트 포함',
+    shareFormat: '☕',
+    themeId: 'coffee',
+  },
+  {
+    id: 'errand',
+    name: '커피 심부름',
+    emoji: '🛍️',
+    blurb: '당번이 사 오고 각자 보내요',
+    actionLabel: '사 왔어요',
+    schedule: 'weekdays',
+    fairness: 'count',
+    settle: 'split',
+    orders: true,
+    memoPlaceholder: '예) 아아 3잔',
     shareFormat: '☕',
     themeId: 'coffee',
   },
@@ -133,12 +150,13 @@ export const PRESETS: TemplatePreset[] = [
 export const presetById = (id: string): TemplatePreset => PRESETS.find((p) => p.id === id) ?? PRESETS[PRESETS.length - 1]
 
 /** 프리셋 → 그룹에 복사해 저장할 값 */
-export function configOf(p: Pick<TemplatePreset, 'id' | 'actionLabel' | 'fairness' | 'orders' | 'memoPlaceholder' | 'shareFormat' | 'themeId'>): GroupConfig {
+export function configOf(p: Pick<TemplatePreset, 'id' | 'actionLabel' | 'fairness' | 'settle' | 'orders' | 'memoPlaceholder' | 'shareFormat' | 'themeId'>): GroupConfig {
   return {
     presetId: p.id,
     actionLabel: p.actionLabel,
     fairness: p.fairness,
-    orders: p.fairness === 'money' && p.orders, // 주문은 금액 기능이 있을 때만
+    ...(isSplit(p) ? { settle: 'split' as const } : {}),
+    orders: usesMoney(p) && p.orders, // 주문은 금액·주문을 쓰는 규칙에서만
     memoPlaceholder: p.memoPlaceholder,
     shareFormat: p.shareFormat,
     themeId: p.themeId,

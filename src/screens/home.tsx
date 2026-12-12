@@ -26,6 +26,9 @@ import {
 } from '@/logic/nextBuyer'
 import { needsPriceSheet, type PriceInput } from '@/logic/fairness'
 import { sharePrefix } from '@/logic/groups'
+import { isSplit, usesMoney } from '@/logic/rules'
+import { settleUp } from '@/logic/settle'
+import { SettleSheet } from '@/components/settle-sheet'
 import { buildShareText } from '@/logic/shareText'
 import type { Pricing } from '@/types'
 import { useStore } from '@/store/store'
@@ -40,9 +43,11 @@ function relativeDays(from: string, to: string): string {
 
 export function HomeScreen({ goSettings }: { goSettings: () => void }) {
   const { data, terms, today, memberById, savePurchase, removePurchase, savePrices, access } = useStore()
-  const isMoney = data.template === 'coffee'
+  const isMoney = usesMoney(data.config)
+  const split = isSplit(data.config)
   const toast = useToast()
   const [sheetOpen, setSheetOpen] = useState(false)
+  const [settling, setSettling] = useState<string | null>(null)
   const [priceFor, setPriceFor] = useState<{ memberId: string; fromButton: boolean } | null>(null)
   const btnRef = useRef<HTMLButtonElement>(null)
   const pulse = useAnimationControls()
@@ -83,6 +88,7 @@ export function HomeScreen({ goSettings }: { goSettings: () => void }) {
     themeConfetti(data.config.themeId, fromButton ? btnRef.current : null)
     if (fromButton) pulse.start({ scale: [1, 0.9, 1.07, 1], transition: { duration: 0.45 } })
     toast({ message: `${m?.name ?? ''}님 기록했어요`, actionLabel: '되돌리기', onAction: undo })
+    if (split && pricing) setSettling(today) // 심부름: 바로 보낼 돈을 보여 준다
   }
 
   /** [샀어요] / 구매자 선택. 금액 기록을 쓰는 설정이면 금액 시트를 먼저 연다 */
@@ -91,7 +97,7 @@ export function HomeScreen({ goSettings }: { goSettings: () => void }) {
       // 이미 기록된 날의 구매자 변경: 금액 기록은 그대로 두고 결제자만 바꾼다
       const undo = savePurchase({ ...todayPurchase, memberId })
       toast({ message: `${memberById(memberId)?.name ?? ''}님으로 바꿨어요`, actionLabel: '되돌리기', onAction: undo })
-    } else if (isMoney && needsPriceSheet(data.settings)) setPriceFor({ memberId, fromButton })
+    } else if (isMoney && (split || needsPriceSheet(data.settings))) setPriceFor({ memberId, fromButton })
     else record(memberId, fromButton)
   }
 
@@ -187,6 +193,13 @@ export function HomeScreen({ goSettings }: { goSettings: () => void }) {
               ))}
             </ul>
           </div>
+
+          {/* 심부름: 오늘 금액이 있으면 언제든 다시 보고 복사 (보기 전용 그룹원 포함) */}
+          {split && todayPurchase && settleUp(todayPurchase, data.members) && (
+            <Button variant="outline" className="mt-5 w-full border-white/20 bg-white/10 text-hero-ink hover:bg-white/15" onClick={() => setSettling(today)}>
+              보낼 돈 보기
+            </Button>
+          )}
 
           {/* 액션 */}
           {buyer && access.canWrite && (
@@ -290,6 +303,8 @@ export function HomeScreen({ goSettings }: { goSettings: () => void }) {
           }}
         />
       </Sheet>
+
+      <SettleSheet date={settling} onClose={() => setSettling(null)} />
 
       <PricePurchaseSheet
         open={!!priceFor}

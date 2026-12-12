@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { applyOps, diffGroups, rowsToGroup } from '../logic/remote-map'
+import { copyPayLinks } from '../lib/paylink'
 import { readLinks, writeLinks, type Links } from './links'
 import { shareLocalGroup, type ShareResult } from './share'
 import type { Group } from '../types'
@@ -668,7 +669,11 @@ function Inner({ children }: { children: ReactNode }) {
           importGroup: (payload) => importGroupRpc(c, payload),
           fetchRows: async (id) => (await fetchGroupRows(c, id))?.rows ?? null,
         })
-        if (res.ok) await refresh() // 서버 그룹을 목록에 불러온다
+        if (res.ok) {
+          const moved = linksRef.current[group.id]
+          if (moved?.remoteId) copyPayLinks(group.id, moved.remoteId, moved.idMap) // 이 기기의 송금 링크를 새 id로 이어 준다
+          await refresh() // 서버 그룹을 목록에 불러온다
+        }
         return res
       } catch {
         return { ok: false, reason: 'import', message: '서버로 옮기지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요. (다시 시도해도 중복으로 만들어지지 않아요)' }
