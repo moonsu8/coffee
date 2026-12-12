@@ -5,6 +5,7 @@ import {
   type Absence,
   type DayOrder,
   type Member,
+  type MenuEntry,
   type Order,
   type OrderItem,
   type PriceEntry,
@@ -126,7 +127,15 @@ function v4ToV5(d: Raw): Raw {
   return { ...d, schemaVersion: 5 }
 }
 
-const STEPS: Record<number, (d: Raw, now: number) => Raw> = { 1: v1ToV2, 2: v2ToV3, 3: v3ToV4, 4: v4ToV5 }
+/**
+ * v5 → v6: 메뉴 목록 편집(coffee.menus)이 생겼다. 기존 값은 하나도 바꾸지 않고 버전만 올린다
+ * (menus가 없으면 지금까지와 같은 목록). v5 앱은 menus를 버리고 저장하므로 버전을 올린다.
+ */
+function v5ToV6(d: Raw): Raw {
+  return { ...d, schemaVersion: 6 }
+}
+
+const STEPS: Record<number, (d: Raw, now: number) => Raw> = { 1: v1ToV2, 2: v2ToV3, 3: v3ToV4, 4: v4ToV5, 5: v5ToV6 }
 
 export function versionOf(input: unknown): number {
   return isObj(input) && typeof input.schemaVersion === 'number' ? input.schemaVersion : 1
@@ -336,9 +345,25 @@ function normalizeGroup(raw: unknown, usedIds: Set<string>): Group | null {
     absences: c.absences,
     skipDays: c.skipDays,
     ...(money
-      ? { coffee: { orders: c.orders, customMenus: c.customMenus, priceList: c.priceList, settings: c.settings } }
+      ? { coffee: { orders: c.orders, customMenus: c.customMenus, ...readMenus(coffee.menus), priceList: c.priceList, settings: c.settings } }
       : {}),
   }
+}
+
+/** 메뉴 목록: 없으면 없는 그대로. 이름이 없거나 겹치는 항목, '안 마심'만 버린다 */
+function readMenus(raw: unknown): { menus?: MenuEntry[] } {
+  if (!Array.isArray(raw)) return {}
+  const seen = new Set<string>()
+  const menus: MenuEntry[] = []
+  for (const m of raw) {
+    if (!isObj(m)) continue
+    const name = str(m.name)
+    if (!name || name === NO_DRINK || seen.has(name)) continue
+    seen.add(name)
+    const base = str(m.base)
+    menus.push(base ? { name, base } : { name })
+  }
+  return { menus }
 }
 
 function normalizeRoot(d: Raw): AppData {

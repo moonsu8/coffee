@@ -47,7 +47,7 @@ function Body({ memberId, date, onConfirm }: { memberId: string; date: DateStr; 
 
   const [form, setForm] = useState(() =>
     // 심부름은 주문이 없어도 '상세'에서 시작한다(각자 자기 주문 금액)
-    initPricingForm({ settings: data.settings, lines, participantsDefault, priceList: data.priceList, startMode: isSplit(data.config) ? 'detail' : undefined }),
+    initPricingForm({ settings: data.settings, lines, participantsDefault, priceList: data.priceList, startMode: isSplit(data.config) ? 'detail' : undefined, menus: data.menus }),
   )
   const b = buildPricing(form, lines)
 

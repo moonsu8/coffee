@@ -10,7 +10,7 @@ Vite + React 19 + TypeScript, Tailwind v4, shadcn 스타일 컴포넌트(Radix D
 - 경로 별칭 `@/` = `src/`
 
 ## 데이터
-- 타입: `src/types.ts`. **저장 구조(`AppData`, v5)는 `groups[]`**이고, 그룹 안에 `config`/`schedule`/members/records/absences/skipDays(+금액 기능이 있으면 `coffee`)가 있다. 화면·로직은 현재 그룹의 보기 `GroupView`(v2까지와 같은 모양: members, purchases, orders, priceList, settings…)를 쓴다(아래 "그룹" 참고). 날짜는 로컬 `YYYY-MM-DD` 문자열.
+- 타입: `src/types.ts`. **저장 구조(`AppData`, v6)는 `groups[]`**이고, 그룹 안에 `config`/`schedule`/members/records/absences/skipDays(+금액 기능이 있으면 `coffee`)가 있다. 화면·로직은 현재 그룹의 보기 `GroupView`(v2까지와 같은 모양: members, purchases, orders, priceList, settings…)를 쓴다(아래 "그룹" 참고). 날짜는 로컬 `YYYY-MM-DD` 문자열.
 - 구매 기록은 **날짜가 키**(하루 1건). absence에는 삭제용 `id`를 추가했고, member에는 선택값 `color`/`emoji`가 있다.
 - 저장: localStorage `coffee-duty:v1`. 비어 있으면 `public/data.json`(`BASE_URL` 기준)을 초기 데이터로 읽는다. (`src/lib/data.ts`)
 - 가져오기/초기화는 `parseAppData`가 검증·정규화(깨진 항목만 버림). 내보내기는 JSON 다운로드.
@@ -73,6 +73,12 @@ Vite + React 19 + TypeScript, Tailwind v4, shadcn 스타일 컴포넌트(Radix D
 - UI: `components/order-card.tsx`(홈 카드, 멤버별 바텀시트, 복사 실패 시 텍스트 대체 시트, 기록 화면의 접이식 `OrderHistory`), `components/order-fields.tsx`(오늘 변경/기본 메뉴 지정 공용 폼). 새 색상은 추가하지 않았다.
 - 사용 지표(`lib/metrics.ts`): 키 `coffee-duty:metrics`에 복사 횟수·사용한 날짜·당일 변경 횟수. 앱 데이터와 분리(내보내기/가져오기/초기화에 섞이지 않음), 외부 전송 없음. 설정 맨 아래 "사용 통계(이 기기)".
 
+## 메뉴 목록 편집 (v6)
+- `coffee.menus?: { name, base? }[]`: 편집한 그룹만 가진다(보이는 순서대로의 전체 목록, 이때 `customMenus`는 비어 있다). 없으면 프리셋 → 추가 메뉴(지금까지와 같음). `base`는 원래 기본 메뉴 이름으로, 이름을 바꿔도 온도 규칙(`presetOf`)을 유지한다.
+- 순수 함수 `logic/menu-edit.ts`: 이름 수정은 멤버 기본 메뉴·가격표·아직 기록 전인 오늘 이후 주문이 따라가고, **지난 기록·지난 주문의 이름은 그대로**다. 삭제하면 그 메뉴가 기본이던 사람은 '미정'(확인 시트로 알림, 되돌리기 있음), 가격표 값은 남긴다.
+- 설정의 순서가 주문 시트의 칩(`allMenus(customMenus, menus)`)과 금액 시트의 추천 목록(`menuSuggestions`)에 그대로 쓰인다(`menu.test.ts`가 고정). 메뉴를 보여주는 곳을 새로 만들면 `menus`를 함께 넘긴다.
+- UI `components/menu-card.tsx`. 순서는 멤버 순서와 같은 손잡이(`lib/hold-drag.ts`). 눌림 표시는 `outline`을 쓴다(`ring`은 box-shadow라 Framer `whileDrag`가 놓은 뒤에 되살린다).
+
 ## 메뉴별 금액 · 공평성 (커피 수지)
 - 데이터(스키마 버전은 v2 그대로, 누락 시 기본값으로 정규화): `Purchase.pricing?`(없으면 "금액 없음" = 기존 기록 그대로), `AppData.priceList`(우리 팀 가격표, 사용자가 입력한 값만), `AppData.settings`(`buyerRule` 'count'|'balance', `defaultPriceMode`, `balanceSince`). `cafeBrandId`는 브랜드 개념이 생기기 전까지 상수 `'default'`.
 - **앱은 가격을 미리 제공하지 않는다.** `public/data.json`의 `priceList`는 비어 있고 테스트(`pricing-migrate.test.ts`)가 이를 확인한다.
@@ -93,6 +99,7 @@ Vite + React 19 + TypeScript, Tailwind v4, shadcn 스타일 컴포넌트(Radix D
 - 안전장치: 구버전을 처음 옮길 때 원본을 `coffee-duty:backup-before-v2`에 한 번 보관, 읽을 수 없는 저장값은 초기 데이터로 덮어쓰기 전에 `coffee-duty:corrupt-backup`에 보관. 저장 키 `coffee-duty:v1`은 그대로 쓴다.
 - **v3(그룹 도입)**: v1·v2 모두 `STEPS`를 거쳐 v3가 된다. v2 → v3는 기존 데이터 전부를 **id가 고정된(`g-coffee`) "커피" 그룹 하나**로 옮기고(members→members, purchases→records, 주문·가격표·사용자 메뉴·설정→`coffee`) 값은 건드리지 않는다. 몇 번을 옮겨도 결과가 같다(멱등). 원본은 처음 옮길 때 `coffee-duty:backup-before-v3`에 한 번 보관(v1은 `backup-before-v2`도).
 - **v5(심부름)**: v4 → v5는 **값을 바꾸지 않고 버전만** 올린다. v4 앱은 모르는 설정을 버리고 저장해 심부름 그룹의 주문·가격표를 지울 수 있어서다(v4 앱은 "업데이트해 주세요"가 된다). 원본은 `coffee-duty:backup-before-v5`에 한 번 보관. 변경 전 v4 견본(`logic/fixtures/v4-*.json`)으로 그룹·화면 값이 같은지 `errand.test.ts`가 고정한다. 테스트에서 "지금 버전"을 뜻하는 곳은 `SCHEMA_VERSION`을 쓴다.
+- **v6(메뉴 편집)**: v5 → v6은 **값을 바꾸지 않고 버전만** 올린다. v5 앱은 `menus`를 버리고 저장하기 때문이다. 원본은 `coffee-duty:backup-before-v6`에 한 번 보관. 변경 전 v5 견본(`logic/fixtures/v5-*.json`)으로 값·화면·메뉴 순서가 같은지 `menu.test.ts`가 고정한다. 서버는 메뉴 설정 payload를 그대로 저장하므로 SQL 변경은 없다.
 - **v4(요일·템플릿 설정)**: v3 → v4는 모든 그룹에 `schedule: 'weekdays'`와 `config`를 채우고 `template`을 지운다. 커피 그룹 → 커피 설정(주문 on, 테마 coffee), 일반 그룹 → 순번 기본 설정(직접 만들기, 횟수, 테마 coffee). 다른 값(멤버·기록·금액·휴가·주문 등)은 그대로. 단계에서 쓰는 설정은 `migrate.ts`에 **고정 리터럴**로 두어 템플릿 상수를 바꿔도 옛 데이터를 옮긴 결과가 달라지지 않는다. 원본은 처음 옮길 때 `coffee-duty:backup-before-v4`에 한 번 보관한다(`backup-before-v3`는 v1/v2 원본 전용이라 v3 데이터를 덮지 않는다). 이미 있는 값은 건드리지 않고 알 수 없는 값은 안전한 기본값(횟수·평일·테마 coffee)으로 정규화.
 - **옛 앱 보호 표식**: 저장·내보내기 JSON(`serialize`) 최상위에 빈 `members: []`를 항상 남긴다. 이미 배포된 v2 앱의 `migrate`는 "모양 검사(members 배열) → 버전 검사" 순서라서, 표식이 없으면 v3 데이터를 깨진 데이터로 보고 초기 데이터로 덮어쓴다. 표식이 있으면 `FutureVersionError`("업데이트해 주세요" 화면, 저장 안 함)가 된다. 새 코드의 `migrate`는 **버전 검사를 모양 검사보다 먼저** 한다. 구조를 또 바꿀 때도 이 표식을 유지한다(테스트 `shadow.test.ts`가 고정).
 - **shadow(마지막 정상 상태)**: 저장할 때마다 메인(`coffee-duty:v1`)과 함께 전체 데이터를 `coffee-duty:shadow`에도 쓴다(`updatedAt` 포함). 이미 배포된 옛 버전 앱(`42cb18e`)은 `schemaVersion`을 검사하지 않고 **열기만 해도** 아는 필드만 남겨 다시 저장해 `orders`·`priceList`·`pricing`·`favorite`·`settings`를 지우므로, 그 경우를 감지하기 위한 장치다. 옛 앱은 shadow 키를 모른다.
@@ -118,7 +125,7 @@ Vite + React 19 + TypeScript, Tailwind v4, shadcn 스타일 컴포넌트(Radix D
 - 이 저장소는 `main`에 push하면 바로 배포되고 실제 기록이 있는 기기가 있다. 데이터 구조를 바꾸는 변경은 로컬에서 화면과 `check:migration`을 확인한 뒤에만 push한다.
 
 ## 상태
-- 테스트 320개 통과(`nextBuyer`, `order`, `fairness`, `pricing-form`, `groups`, `schedule`(요일·프리셋·v3→v4), `themes`(대비·커피 불변), `migrate`, `pricing-migrate`, `shadow`, `install`, `metrics`), `tsc` 및 `vite build` 통과.
+- 테스트 404개 통과(`menu`, `errand`, `settle`, `record-form`, `nextBuyer`, `order`, `fairness`, `pricing-form`, `groups`, `schedule`(요일·프리셋·v3→v4), `themes`(대비·커피 불변), `migrate`, `pricing-migrate`, `shadow`, `install`, `metrics`), `tsc` 및 `vite build` 통과.
 - 시트 터치 스크롤은 설치된 Chrome에 실제 터치 이벤트(`touchStart/Move/End`)를 보내는 방식(360x800·다크·`playwright-core`를 `--no-save`로 임시 설치)으로 확인했다: 수정 전 스와이프 0px·저장 버튼 화면 밖 → 수정 후 스크롤·저장 버튼 고정 노출. `synthesizeScrollGesture`는 이 환경에서 스크롤을 일으키지 못하므로 쓰지 말고, 항상 홈 화면 같은 대조군으로 도구가 동작하는지 먼저 확인한다.
 - 커피 화면 불변 확인: 테마 도입 전후로 홈·기록·휴가·통계·설정·기록 추가 시트를 라이트·다크(375x800, 날짜 고정, reduced-motion)로 캡처해 PIL로 비교 → 12장 모두 픽셀 차이 0. 새 테마의 실제 렌더링은 `/design`과 그룹 전환(Chrome 에뮬레이션)으로 확인했고 실제 기기에서는 확인하지 못했다.
 - **미확인**: 그룹 전환기·그룹 관리 카드·휴가 "모든 그룹에 적용"·주문 카드·금액 시트·커피 수지 카드·설정 화면의 실제 렌더링, 스와이프/드래그 제스처, 모바일 375px 레이아웃은 눈으로 확인하지 못했다(Playwright 미연결). 실제 총무 폰 데이터로 `check:migration`도 아직 돌리지 않았다.

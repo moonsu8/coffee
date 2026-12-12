@@ -1,5 +1,5 @@
 import { usesMoney } from './rules'
-import type { Absence, DateStr, DayOrder, Group, GroupConfig, Member, Order, OrderItem, PriceEntry, Pricing, Purchase, Schedule, Settings } from '../types'
+import type { Absence, DateStr, DayOrder, Group, GroupConfig, Member, MenuEntry, Order, OrderItem, PriceEntry, Pricing, Purchase, Schedule, Settings } from '../types'
 
 /**
  * 서버(Supabase) 행 ↔ 앱의 `Group` 변환. 순수 함수만 있고 네트워크는 쓰지 않는다.
@@ -69,7 +69,7 @@ export interface OrderRow {
 }
 export interface PricesRow {
   group_id: string
-  payload: { customMenus: string[]; priceList: PriceEntry[]; settings: Settings }
+  payload: { customMenus: string[]; menus?: MenuEntry[]; priceList: PriceEntry[]; settings: Settings }
 }
 
 export interface GroupRows {
@@ -112,7 +112,7 @@ export function groupToRows(g: Group): GroupRows {
     prices: g.coffee
       ? {
           group_id: gid,
-          payload: payloadCodec.encode({ customMenus: g.coffee.customMenus, priceList: g.coffee.priceList, settings: g.coffee.settings }),
+          payload: payloadCodec.encode({ customMenus: g.coffee.customMenus, ...(g.coffee.menus ? { menus: g.coffee.menus } : {}), priceList: g.coffee.priceList, settings: g.coffee.settings }),
         }
       : null,
   }
@@ -165,6 +165,7 @@ export function rowsToGroup(rows: GroupRows): Group {
     g.coffee = {
       orders,
       customMenus: prices?.customMenus ?? [],
+      ...(prices?.menus ? { menus: prices.menus } : {}),
       priceList: prices?.priceList ?? [],
       settings: prices?.settings ?? { ...DEFAULT_SETTINGS },
     }

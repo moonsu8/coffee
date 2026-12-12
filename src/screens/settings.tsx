@@ -1,13 +1,14 @@
 import { PrivacyHint } from '@/components/privacy-hint'
 import { Reorder, useDragControls } from 'framer-motion'
 import { useHoldDrag } from '@/lib/hold-drag'
-import { Download, GripVertical, History, Plus, RotateCcw, Smartphone, Trash2, Upload, X } from 'lucide-react'
+import { Download, GripVertical, History, Plus, RotateCcw, Smartphone, Trash2, Upload } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { Avatar } from '@/components/avatar'
 import { Card, PageHeader, Segmented, SectionTitle } from '@/components/common'
 import { GroupsCard } from '@/components/groups-card'
 import { NumberInput } from '@/components/number-input'
 import { InstallSheet } from '@/components/install'
+import { MenuCard } from '@/components/menu-card'
 import { fieldsFromOrder, OrderFields, orderFromFields } from '@/components/order-fields'
 import { useToast } from '@/components/toast'
 import { Button } from '@/components/ui/button'
@@ -17,7 +18,6 @@ import { formatSavedAt, won } from '@/lib/format'
 import { readMetrics } from '@/lib/metrics'
 import { formatMD } from '@/logic/dates'
 import { nextSettlementDate, priceKey, reenablePlan, type ReenablePlan } from '@/logic/fairness'
-import { PRESET_MENUS } from '@/logic/menu'
 import { MEMBER_COLORS, MEMBER_EMOJIS, memberStyle, suggestStyle } from '@/lib/members'
 import { cn } from '@/lib/utils'
 import { SharedCard } from '@/components/shared-card'
@@ -28,10 +28,9 @@ import type { BuyerRule, Member, PriceEntry, PriceMode } from '@/types'
 type Editing = { mode: 'add' } | { mode: 'edit'; member: Member } | null
 
 export function SettingsScreen() {
-  const { data, root, groups, today, reorderMembers, removeMember, importJson, resetToInitial, restoreLastGood, addCustomMenu, removeCustomMenu, access } = useStore()
+  const { data, root, groups, today, reorderMembers, removeMember, importJson, resetToInitial, restoreLastGood, access } = useStore()
   const canWrite = access.canWrite
   const remote = useRemote()
-  const [menuInput, setMenuInput] = useState('')
   const toast = useToast()
   const [editing, setEditing] = useState<Editing>(null)
   const [deleting, setDeleting] = useState<Member | null>(null)
@@ -99,50 +98,7 @@ export function SettingsScreen() {
           {list.length === 0 && <p className="py-6 text-center text-ink-2">멤버를 추가해 주세요</p>}
         </Card>
 
-        {data.hasOrders && (
-          <>
-        <Card>
-          <SectionTitle>메뉴 목록</SectionTitle>
-          <p className="mb-3 text-[13px] text-ink-2">기본 메뉴 외에 우리 팀만 쓰는 메뉴를 추가할 수 있어요.</p>
-          <ul className="flex flex-wrap gap-2">
-            {PRESET_MENUS.map((p) => (
-              <li key={p.name} className="rounded-full bg-surface-2 px-3.5 py-2 text-sm font-semibold text-ink-2">
-                {p.name}
-              </li>
-            ))}
-            {data.customMenus.map((m) => (
-              <li key={m} className="flex items-center rounded-full bg-caramel/20 pl-3.5 text-sm font-semibold">
-                {m}
-                <button aria-label={`${m} 메뉴 삭제`} onClick={() => removeCustomMenu(m)} className="grid size-11 place-items-center rounded-full">
-                  <X size={16} />
-                </button>
-              </li>
-            ))}
-          </ul>
-          <form
-            className="mt-3 flex gap-2"
-            onSubmit={(e) => {
-              e.preventDefault()
-              addCustomMenu(menuInput)
-              setMenuInput('')
-            }}
-          >
-            <input
-              aria-label="추가할 메뉴 이름"
-              value={menuInput}
-              maxLength={14}
-              onChange={(e) => setMenuInput(e.target.value)}
-              placeholder="예) 유자차"
-              className="min-h-12 min-w-0 flex-1 rounded-2xl border border-line bg-surface-2 px-4 text-base placeholder:text-ink-2/70"
-            />
-            <Button variant="dark" type="submit" disabled={!menuInput.trim()}>
-              추가
-            </Button>
-          </form>
-        </Card>
-
-          </>
-        )}
+        {data.hasOrders && <MenuCard />}
         {data.template === 'coffee' && <BuyerRuleCard />}
         {data.hasOrders && <PriceListCard />}
           </>
@@ -370,7 +326,7 @@ function EditorBody({ editing, onClose }: { editing: NonNullable<Editing>; onClo
       {data.hasOrders && (
         <div className="border-t border-line pt-5">
           <p className="mb-3 text-[15px] font-bold">기본 메뉴</p>
-          <OrderFields value={fav} onChange={setFav} customMenus={data.customMenus} allowNone idPrefix="fav" />
+          <OrderFields value={fav} onChange={setFav} customMenus={data.customMenus} menus={data.menus} allowNone idPrefix="fav" />
         </div>
       )}
       <SheetFooter>
@@ -379,7 +335,7 @@ function EditorBody({ editing, onClose }: { editing: NonNullable<Editing>; onClo
         className="w-full"
         disabled={!valid}
         onClick={() => {
-          const favorite = orderFromFields(fav)
+          const favorite = orderFromFields(fav, data.menus)
           if (base) updateMember(base.id, { name, color, emoji, favorite: favorite ?? null })
           else addMember({ name, color, emoji, ...(favorite ? { favorite } : {}) })
           onClose()

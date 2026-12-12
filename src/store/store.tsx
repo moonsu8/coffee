@@ -1,3 +1,4 @@
+import { addMenu, membersUsingMenu, removeMenu, renameMenu, reorderMenus, restorePresetMenus } from '@/logic/menu-edit'
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { AppData, DateStr, DayOrder, Group, GroupView, Member, Order, OrderItem, Purchase, Schedule, Settings, GroupConfig } from '../types'
 import { EMPTY_DATA, parseAppData, type Recovery } from '../lib/data'
@@ -80,8 +81,12 @@ interface Store {
   resetOrderItem: (date: DateStr, memberId: string) => () => void
   /** 공유(복사) 시점의 최종 주문을 그날 기록으로 굳힘 */
   snapshotOrder: (date: DateStr, items: OrderItem[]) => void
-  addCustomMenu: (name: string) => void
-  removeCustomMenu: (name: string) => void
+  addMenu: (name: string) => void
+  renameMenu: (from: string, to: string) => void
+  /** 삭제하고 되돌리기 함수를 반환 */
+  removeMenu: (name: string) => () => void
+  reorderMenus: (names: string[]) => void
+  restorePresetMenus: () => void
   /** 가격표에 저장 (새 항목은 추가, 같은 항목은 가격 갱신) */
   savePrices: (inputs: PriceInput[]) => void
   removePrice: (key: string) => void
@@ -344,11 +349,22 @@ export function StoreProvider({ children, repository = localRepository }: { chil
       },
       snapshotOrder: (date, items) => putDay({ date, items, updatedAt: Date.now() }, date),
 
-      addCustomMenu: (name) => {
-        const n = name.trim()
-        if (n) set((d) => (d.customMenus.includes(n) ? d : { ...d, customMenus: [...d.customMenus, n] }))
+      addMenu: (name) => set((d) => addMenu(d, name)),
+      renameMenu: (from, to) => set((d) => renameMenu(d, from, to, todayStr(), Date.now())),
+      removeMenu: (name) => {
+        const prev = cur()
+        const favorites = new Map(membersUsingMenu(prev, name).map((m) => [m.id, m.favorite]))
+        set((d) => removeMenu(d, name))
+        return () =>
+          set((d) => ({
+            ...d,
+            menus: prev.menus,
+            customMenus: prev.customMenus,
+            members: d.members.map((m) => (favorites.has(m.id) && !m.favorite ? { ...m, favorite: favorites.get(m.id) } : m)),
+          }))
       },
-      removeCustomMenu: (name) => set((d) => ({ ...d, customMenus: d.customMenus.filter((m) => m !== name) })),
+      reorderMenus: (names) => set((d) => reorderMenus(d, names)),
+      restorePresetMenus: () => set((d) => restorePresetMenus(d)),
 
       savePrices: (inputs) => {
         if (inputs.length) set((d) => ({ ...d, priceList: upsertPrices(d.priceList, inputs, Date.now()) }))

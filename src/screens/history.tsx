@@ -239,6 +239,7 @@ function EditorBody({
       ? known.map((l) => l.memberId)
       : data.members.filter((m) => !isAbsent(m.id, d, data.absences)).map((m) => m.id)
     const form = initPricingForm({
+      menus: data.menus,
       settings: data.settings,
       lines,
       participantsDefault,

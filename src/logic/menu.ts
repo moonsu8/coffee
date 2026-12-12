@@ -1,4 +1,4 @@
-import type { Order, Temp } from '../types'
+import type { MenuEntry, Order, Temp } from '../types'
 
 export interface MenuPreset {
   name: string // 선택지에 보이는 이름 (저장되는 값)
@@ -23,9 +23,25 @@ export function findPreset(menu: string): MenuPreset | undefined {
   return PRESET_MENUS.find((p) => p.name === menu)
 }
 
-/** 선택지 전체: 프리셋 → 사용자 추가 → 안 마심 */
-export function allMenus(customMenus: string[]): string[] {
-  return [...PRESET_MENUS.map((p) => p.name), ...customMenus.filter((m) => !findPreset(m) && m !== NO_DRINK), NO_DRINK]
+/** 메뉴 목록(보이는 순서). 편집한 적이 없으면 프리셋 → 사용자 추가 */
+export function menuList(menus: MenuEntry[] | undefined, customMenus: string[]): MenuEntry[] {
+  return menus ?? [...PRESET_MENUS.map((p) => ({ name: p.name, base: p.name })), ...customMenus.filter((m) => !findPreset(m) && m !== NO_DRINK).map((name) => ({ name }))]
+}
+
+/** 선택지 전체: 설정의 메뉴 순서 그대로 + 안 마심 */
+export function allMenus(customMenus: string[], menus?: MenuEntry[]): string[] {
+  return [...menuList(menus, customMenus).map((m) => m.name), NO_DRINK]
+}
+
+/** 직접 입력칸의 추천 목록: 설정의 메뉴 순서가 먼저, 그다음 가격표·지난 기록에만 있는 이름 */
+export function menuSuggestions(menuNames: string[], extras: string[]): string[] {
+  return [...new Set([...menuNames, ...extras])].filter((m) => m && m !== NO_DRINK)
+}
+
+/** 메뉴의 온도 규칙. 이름을 바꾼 기본 메뉴는 원래 메뉴의 규칙을 따른다 */
+export function presetOf(menu: string, menus?: MenuEntry[]): MenuPreset | undefined {
+  const base = menus?.find((m) => m.name === menu)?.base
+  return findPreset(menu) ?? (base ? findPreset(base) : undefined)
 }
 
 export const TEMP_LABEL: Record<Temp, string> = { ice: '아이스', hot: '따뜻한' }

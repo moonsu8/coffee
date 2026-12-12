@@ -6,7 +6,7 @@
  *
  * - v1/v2 파일: 전부 "커피" 그룹 하나로 옮겨졌는지(값 비교)
  * - v3 파일: 그룹마다 값이 그대로이고, 모든 그룹이 평일(weekdays) + 템플릿에 맞는 설정을 받았는지
- * - v4·v5 파일: 그룹마다 왕복(읽기→저장→읽기) 결과가 원본과 같은지(요일·설정 포함)
+ * - v4 이상 파일: 그룹마다 왕복(읽기→저장→읽기) 결과가 원본과 같은지(요일·설정 포함)
  * - 원본 파일은 읽기만 한다 (수정하지 않음)
  * - 실명·메모 등 내용은 출력하지 않는다. 개수와 일치 여부만 출력한다
  */
@@ -180,6 +180,8 @@ function check(file: string): { sections: { title: string; rows: Row[] }[]; extr
         )
       } else {
         expect(`그룹 ${i + 1}: 요일·설정이 값 그대로`, j(og.schedule) === j(rg.schedule) && j(og.config) === j(rg.config))
+        // v6 이전 파일에는 메뉴 목록이 없어야 한다(없으면 지금까지와 같은 목록)
+        expect(`그룹 ${i + 1}: 메뉴 목록 ${version < 6 ? '없음(지금과 동일)' : '값 그대로'}`, j(og.coffee?.menus) === j(c.menus))
       }
       sections.push({
         title: `그룹 ${i + 1} (${og.config.fairness === 'money' ? '금액' : '횟수'})`,

@@ -72,6 +72,7 @@ export function groupToView(g: Group): GroupView {
     skipDays: g.skipDays,
     orders: c.orders,
     customMenus: c.customMenus,
+    ...(c.menus ? { menus: c.menus } : {}),
     priceList: c.priceList,
     settings: c.settings,
   }
@@ -91,7 +92,7 @@ export function applyView(g: Group, v: GroupView): Group {
     skipDays: v.skipDays,
   }
   return usesMoney(g.config)
-    ? { ...base, coffee: { orders: v.orders, customMenus: v.customMenus, priceList: v.priceList, settings: v.settings } }
+    ? { ...base, coffee: { orders: v.orders, customMenus: v.customMenus, ...(v.menus ? { menus: v.menus } : {}), priceList: v.priceList, settings: v.settings } }
     : base
 }
 

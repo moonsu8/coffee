@@ -3,7 +3,7 @@ import { signedWon, won } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { allowedModes, diffPrices, lookupPrice } from '@/logic/fairness'
 import { activeLines, buildPricing, orderOf, priceInputsOf, setManualOrder, type LineBase, type PricingForm } from '@/logic/pricing-form'
-import { findPreset, NO_DRINK, PRESET_MENUS, TEMP_LABEL } from '@/logic/menu'
+import { allMenus, menuSuggestions, presetOf, TEMP_LABEL } from '@/logic/menu'
 import { compactLabel } from '@/logic/order'
 import { isSplit } from '@/logic/rules'
 import { useStore } from '@/store/store'
@@ -40,13 +40,10 @@ export function PricingFields({ form, onChange, lines, idPrefix, allowNone }: Pr
   const manual = lines.some((l) => l.manual)
   const used = activeLines(form, lines)
   const blank = lines.length - used.length
-  const menuOptions = [
-    ...new Set([
-      ...(data.hasOrders ? [...PRESET_MENUS.map((p) => p.name), ...data.customMenus] : []),
-      ...data.priceList.map((p) => p.menu),
-      ...data.purchases.flatMap((p) => p.pricing?.lines?.map((l) => l.menu) ?? []),
-    ]),
-  ].filter((m) => m && m !== NO_DRINK)
+  const menuOptions = menuSuggestions(data.hasOrders ? allMenus(data.customMenus, data.menus) : [], [
+    ...data.priceList.map((p) => p.menu),
+    ...data.purchases.flatMap((p) => p.pricing?.lines?.map((l) => l.menu) ?? []),
+  ])
   const diff = b.total - b.sum
 
   return (
@@ -75,7 +72,7 @@ export function PricingFields({ form, onChange, lines, idPrefix, allowNone }: Pr
               const m = memberById(l.memberId)
               if (l.manual) {
                 const o = orderOf(form, l)
-                const preset = findPreset(o.menu)
+                const preset = presetOf(o.menu, data.menus)
                 return (
                   <li key={l.memberId} className="space-y-2 rounded-2xl bg-surface-2 p-3">
                     <div className="flex items-center gap-2.5">

@@ -1,7 +1,7 @@
 export type DateStr = string // 'YYYY-MM-DD' (로컬 날짜)
 
 /** 데이터 구조 버전. 구조를 바꿀 때마다 올리고 lib/migrate.ts에 이전 단계를 추가한다 */
-export const SCHEMA_VERSION = 5
+export const SCHEMA_VERSION = 6
 
 export type Temp = 'ice' | 'hot'
 export type Size = 'S' | 'M' | 'L'
@@ -110,10 +110,17 @@ export interface GroupConfig {
   themeId: ThemeId
 }
 
+/** 메뉴 목록의 한 항목 (v6). base = 원래 기본 메뉴 이름: 이름을 바꿔도 온도 규칙을 유지한다 */
+export interface MenuEntry {
+  name: string
+  base?: string
+}
+
 /** 커피 템플릿에만 있는 데이터 */
 export interface CoffeeData {
   orders: DayOrder[]
-  customMenus: string[] // 프리셋 외에 사용자가 추가한 메뉴
+  customMenus: string[] // 프리셋 외에 사용자가 추가한 메뉴 (menus가 있으면 비어 있다)
+  menus?: MenuEntry[] // 메뉴 목록을 편집한 그룹만: 보이는 순서대로의 전체 목록 (v6)
   priceList: PriceEntry[] // 우리 팀 가격표
   settings: Settings
 }
@@ -157,6 +164,7 @@ export interface GroupView {
   skipDays: DateStr[]
   orders: DayOrder[]
   customMenus: string[]
+  menus?: MenuEntry[]
   priceList: PriceEntry[]
   settings: Settings
 }

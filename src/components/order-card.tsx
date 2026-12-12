@@ -155,7 +155,7 @@ function SheetBody({ date, member, line, onClose }: { date: DateStr; member: Mem
     line?.status === 'order' ? fieldsFromOrder(line.order) : line?.status === 'skipped' ? { ...emptyFields, menu: '안 마심' } : emptyFields
   const [v, setV] = useState<FieldsValue>(initial)
   const [asDefault, setAsDefault] = useState(false)
-  const order = orderFromFields(v)
+  const order = orderFromFields(v, data.menus)
 
   const save = () => {
     if (!order) return
@@ -182,7 +182,7 @@ function SheetBody({ date, member, line, onClose }: { date: DateStr; member: Mem
 
   return (
     <div className="space-y-5 pb-2">
-      <OrderFields value={v} onChange={setV} customMenus={data.customMenus} idPrefix="today" />
+      <OrderFields value={v} onChange={setV} customMenus={data.customMenus} menus={data.menus} idPrefix="today" />
       <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-2xl bg-surface-2 px-4">
         <input
           type="checkbox"

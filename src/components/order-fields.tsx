@@ -1,7 +1,7 @@
 import { PrivacyHint } from '@/components/privacy-hint'
-import { allMenus, findPreset, NO_DRINK } from '@/logic/menu'
+import { allMenus, NO_DRINK, presetOf } from '@/logic/menu'
 import { cn } from '@/lib/utils'
-import type { Order, Size, Temp } from '@/types'
+import type { MenuEntry, Order, Size, Temp } from '@/types'
 
 /** 폼 상태. menu가 null이면 "정하지 않음" */
 export interface FieldsValue {
@@ -19,13 +19,13 @@ export function fieldsFromOrder(o?: Order | null): FieldsValue {
   return { menu: o.menu, temp: o.temp, size: o.size, shot: !!o.shot, memo: o.memo ?? '' }
 }
 
-export function orderFromFields(v: FieldsValue): Order | undefined {
+export function orderFromFields(v: FieldsValue, menus?: MenuEntry[]): Order | undefined {
   if (!v.menu) return undefined
   const noDrink = v.menu === NO_DRINK
   const memo = v.memo.trim()
   return {
     menu: v.menu,
-    temp: findPreset(v.menu)?.fixedTemp ?? v.temp,
+    temp: presetOf(v.menu, menus)?.fixedTemp ?? v.temp,
     ...(!noDrink && v.size ? { size: v.size } : {}),
     ...(!noDrink && v.shot ? { shot: 1 } : {}),
     ...(!noDrink && memo ? { memo } : {}),
@@ -58,15 +58,17 @@ interface Props {
   value: FieldsValue
   onChange: (v: FieldsValue) => void
   customMenus: string[]
+  /** 편집한 메뉴 목록 (있으면 이 순서와 이름으로) */
+  menus?: MenuEntry[]
   /** 기본 메뉴 지정처럼 '정하지 않음'을 허용할 때 */
   allowNone?: boolean
   idPrefix: string
 }
 
 /** 메뉴·온도·사이즈·샷·메모 입력. 오늘 주문 변경과 기본 메뉴 지정에서 공용 */
-export function OrderFields({ value, onChange, customMenus, allowNone, idPrefix }: Props) {
+export function OrderFields({ value, onChange, customMenus, menus, allowNone, idPrefix }: Props) {
   const set = (p: Partial<FieldsValue>) => onChange({ ...value, ...p })
-  const preset = value.menu ? findPreset(value.menu) : undefined
+  const preset = value.menu ? presetOf(value.menu, menus) : undefined
   const showOptions = !!value.menu && value.menu !== NO_DRINK
 
   return (
@@ -79,7 +81,7 @@ export function OrderFields({ value, onChange, customMenus, allowNone, idPrefix 
               미정
             </Chip>
           )}
-          {allMenus(customMenus).map((m) => (
+          {allMenus(customMenus, menus).map((m) => (
             <Chip key={m} active={value.menu === m} onClick={() => set({ menu: m })}>
               {m}
             </Chip>
@@ -92,7 +94,7 @@ export function OrderFields({ value, onChange, customMenus, allowNone, idPrefix 
           <div>
             <Label>온도</Label>
             {preset?.fixedTemp ? (
-              <p className="text-[15px] text-ink-2">{preset.name}는 {preset.fixedTemp === 'ice' ? '차가운 음료' : '따뜻한 음료'}예요</p>
+              <p className="text-[15px] text-ink-2">{value.menu}는 {preset.fixedTemp === 'ice' ? '차가운 음료' : '따뜻한 음료'}예요</p>
             ) : (
               <div className="flex gap-2" role="radiogroup" aria-label="온도">
                 <Chip active={value.temp === 'ice'} onClick={() => set({ temp: 'ice' })}>

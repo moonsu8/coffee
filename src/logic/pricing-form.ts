@@ -1,6 +1,6 @@
-import type { Absence, DateStr, Member, Order, PriceEntry, PriceMode, Pricing, Settings, Temp } from '../types'
+import type { Absence, DateStr, Member, MenuEntry, Order, PriceEntry, PriceMode, Pricing, Settings, Temp } from '../types'
 import { defaultModeFor, lookupPrice, type PriceInput } from './fairness'
-import { findPreset, normalizeTemp } from './menu'
+import { normalizeTemp, presetOf } from './menu'
 import { isAbsent } from './nextBuyer'
 
 /** 금액 입력 폼의 순수 로직 (컴포넌트와 분리해 테스트 가능) */
@@ -21,6 +21,7 @@ export interface PricingForm {
   saveToList: boolean // "가격표에도 저장"
   menus?: Record<string, string> // 직접 입력 줄의 메뉴
   temps?: Record<string, Temp> // 직접 입력 줄에서 고른 온도(안 고르면 메뉴의 기본값)
+  defs?: MenuEntry[] // 편집한 메뉴 목록 (이름을 바꾼 메뉴의 온도 규칙)
 }
 
 /** 주문이 없을 때의 상세 입력 줄: 그날 휴가가 아닌 멤버(멤버 순서). '안 마심'으로 표시한 사람은 뺀다 */
@@ -54,11 +55,12 @@ export function detailLines(args: {
 }
 
 /** 직접 입력 줄의 지금 주문(메뉴·온도). 주문에서 온 줄은 그대로 */
-export function orderOf(form: Pick<PricingForm, 'menus' | 'temps'>, l: LineBase): Order {
+export function orderOf(form: Pick<PricingForm, 'menus' | 'temps' | 'defs'>, l: LineBase): Order {
   if (!l.manual) return l.order
   const menu = (form.menus?.[l.memberId] ?? '').trim()
-  const temp = form.temps?.[l.memberId] ?? findPreset(menu)?.defaultTemp ?? 'ice'
-  return { menu, temp: normalizeTemp(menu, temp) }
+  const preset = presetOf(menu, form.defs)
+  const temp = form.temps?.[l.memberId] ?? preset?.defaultTemp ?? 'ice'
+  return { menu, temp: preset?.fixedTemp ?? normalizeTemp(menu, temp) }
 }
 
 /**
@@ -96,8 +98,10 @@ export function initPricingForm(args: {
   priceList: PriceEntry[]
   existing?: Pricing
   startMode?: PriceMode
+  menus?: MenuEntry[]
 }): PricingForm {
-  const { settings, lines, participantsDefault, priceList, existing, startMode } = args
+  const { settings, lines, participantsDefault, priceList, existing, startMode, menus } = args
+  const defs = menus ? { defs: menus } : {}
   const fromExisting = new Map((existing?.lines ?? []).map((l) => [l.memberId, l.price]))
   const prices: Record<string, string> = {}
   for (const l of lines) {
@@ -115,6 +119,7 @@ export function initPricingForm(args: {
       totalTouched: true,
       participants: existing.participants ? [...existing.participants] : participantsDefault,
       saveToList: true,
+      ...defs,
     }
   }
   return {
@@ -125,6 +130,7 @@ export function initPricingForm(args: {
     totalTouched: false,
     participants: participantsDefault,
     saveToList: true, // 가격을 입력하거나 고치면 가격표에도 저장 (기본 체크)
+    ...defs,
   }
 }
 
