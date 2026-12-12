@@ -102,9 +102,8 @@ body {
   }
 }
 
-/* 글자색은 여기서 정하지 않는다: 레이어 밖 규칙은 Tailwind의 text-* 클래스를 덮는다 (기본 color: inherit은 preflight가 @layer base에서 해 준다) */
+/* 글자색·글꼴은 여기서 정하지 않는다: 레이어 밖 규칙은 Tailwind의 text-*·font-* 클래스를 덮는다 (기본 상속은 preflight가 @layer base에서 해 준다) */
 button {
-  font: inherit;
   cursor: pointer;
 }
 :focus-visible {
