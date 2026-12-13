@@ -19,6 +19,8 @@ export interface TemplatePreset {
   memoPlaceholder: string
   shareFormat: string
   themeId: ThemeId
+  /** 그룹 추가 목록에서만 숨긴다. 이미 만든 그룹의 이름·용어·테마는 그대로 쓴다 */
+  hidden?: true
 }
 
 export const CUSTOM_PRESET_ID = 'custom'
@@ -89,6 +91,7 @@ export const PRESETS: TemplatePreset[] = [
     ...base,
     memoPlaceholder: '예) 발표 주제',
     themeId: 'stage',
+    hidden: true,
   },
   {
     id: 'clean',
@@ -133,6 +136,7 @@ export const PRESETS: TemplatePreset[] = [
     fairness: 'count',
     ...base,
     themeId: 'walk',
+    hidden: true,
   },
   {
     id: CUSTOM_PRESET_ID,
@@ -146,6 +150,9 @@ export const PRESETS: TemplatePreset[] = [
     themeId: 'coffee',
   },
 ]
+
+/** 그룹 추가 화면에 보여 주는 템플릿 */
+export const pickerPresets = (): TemplatePreset[] => PRESETS.filter((p) => !p.hidden)
 
 export const presetById = (id: string): TemplatePreset => PRESETS.find((p) => p.id === id) ?? PRESETS[PRESETS.length - 1]
 

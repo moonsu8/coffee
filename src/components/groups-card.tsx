@@ -3,7 +3,7 @@ import { useRef, useState } from 'react'
 import { GROUP_EMOJIS } from '@/logic/groups'
 import { scheduleDays, scheduleLabel, WEEKDAY_NUMS } from '@/logic/schedule'
 import { WEEKDAYS_KO } from '@/logic/dates'
-import { configOf, CUSTOM_PRESET_ID, PRESETS, presetById, type TemplatePreset } from '@/logic/templates'
+import { configOf, CUSTOM_PRESET_ID, pickerPresets, presetById, type TemplatePreset } from '@/logic/templates'
 import { THEME_LABELS } from '@/logic/themes'
 import { cn } from '@/lib/utils'
 import { useStore } from '@/store/store'
@@ -235,7 +235,7 @@ function GroupForm({
     return (
       <div className="pb-4">
         <div className="grid grid-cols-2 gap-2" role="list" aria-label="템플릿">
-          {PRESETS.map((p) => (
+          {pickerPresets().map((p) => (
             <button
               key={p.id}
               role="listitem"
