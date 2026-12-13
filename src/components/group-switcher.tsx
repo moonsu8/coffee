@@ -1,4 +1,5 @@
 import { cn } from '@/lib/utils'
+import { GroupDot } from './group-dot'
 import { useStore } from '@/store/store'
 
 /**
@@ -28,6 +29,7 @@ export function GroupSwitcher() {
               active ? 'bg-caramel text-on-caramel' : 'bg-surface-2 text-ink hover:brightness-95',
             )}
           >
+            <GroupDot config={g.config} />
             <span aria-hidden>{g.emoji}</span>
             {g.name}
             {isShared && <span className="text-[11px] font-bold opacity-70">공유</span>}

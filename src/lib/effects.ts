@@ -1,5 +1,6 @@
 import confetti from 'canvas-confetti'
 
+import { customPalette } from '@/logic/color'
 import { themeOf } from '@/logic/themes'
 import type { ThemeId } from '@/types'
 
@@ -26,8 +27,11 @@ function emojiShape(text: string) {
  * 요소 위치에서 테마별 컨페티 발사 (reduced-motion이면 아무것도 안 함).
  * 커피는 지금의 커피콩 그대로, 나머지는 테마의 색과 모양(+이모지).
  */
-export function themeConfetti(themeId: ThemeId, el?: HTMLElement | null) {
-  const t = themeOf(themeId).confetti
+export function themeConfetti(themeId: ThemeId, el?: HTMLElement | null, color?: string) {
+  const base_ = themeOf(themeId).confetti
+  // 직접 고른 색: 모양·이모지는 그림 테마 그대로, 색만 그 팔레트에서
+  const p = color ? customPalette(color, 'light') : null
+  const t = p ? { ...base_, colors: [p.accent, p.deep, p.heroAccent, p.heroInk2, p.accentInk] } : base_
   const rect = el?.getBoundingClientRect()
   const origin = rect
     ? { x: (rect.left + rect.width / 2) / window.innerWidth, y: (rect.top + rect.height / 2) / window.innerHeight }

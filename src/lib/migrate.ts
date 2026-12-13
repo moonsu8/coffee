@@ -20,6 +20,7 @@ import {
   type ThemeId,
   DEFAULT_BRAND,
 } from '../types'
+import { normalizeColor } from '../logic/color'
 import { COFFEE_GROUP_ID } from '../logic/groups'
 import { normalizeSchedule } from '../logic/schedule'
 import { NO_DRINK } from '../logic/menu'
@@ -135,7 +136,15 @@ function v5ToV6(d: Raw): Raw {
   return { ...d, schemaVersion: 6 }
 }
 
-const STEPS: Record<number, (d: Raw, now: number) => Raw> = { 1: v1ToV2, 2: v2ToV3, 3: v3ToV4, 4: v4ToV5, 5: v5ToV6 }
+/**
+ * v6 → v7: 대표 색(config.themeColor)이 생겼다. 기존 값은 하나도 바꾸지 않고 버전만 올린다
+ * (없으면 지금까지와 같은 테마 색). v6 앱은 themeColor를 버리고 저장하므로 버전을 올린다.
+ */
+function v6ToV7(d: Raw): Raw {
+  return { ...d, schemaVersion: 7 }
+}
+
+const STEPS: Record<number, (d: Raw, now: number) => Raw> = { 1: v1ToV2, 2: v2ToV3, 3: v3ToV4, 4: v4ToV5, 5: v5ToV6, 6: v6ToV7 }
 
 export function versionOf(input: unknown): number {
   return isObj(input) && typeof input.schemaVersion === 'number' ? input.schemaVersion : 1
@@ -308,6 +317,7 @@ function readConfig(v: unknown): GroupConfig {
   // 알 수 없는 값은 순번만 쓰는 기본 설정으로 (금액·주문 기능을 잘못 켜지 않도록)
   const fairness = c.fairness === 'money' ? 'money' : 'count'
   const settle = fairness === 'count' && c.settle === 'split' ? ({ settle: 'split' } as const) : {}
+  const themeColor = normalizeColor(c.themeColor)
   return {
     presetId: str(c.presetId) ?? 'custom',
     actionLabel: str(c.actionLabel) ?? '했어요',
@@ -317,6 +327,7 @@ function readConfig(v: unknown): GroupConfig {
     memoPlaceholder: str(c.memoPlaceholder) ?? '예) 간단한 메모',
     shareFormat: str(c.shareFormat) ?? '{emoji} {name}',
     themeId: (THEME_IDS as readonly unknown[]).includes(c.themeId) ? (c.themeId as ThemeId) : 'coffee',
+    ...(themeColor ? { themeColor } : {}),
   }
 }
 

@@ -8,6 +8,7 @@ import { HomeScreen } from '@/screens/home'
 import { SettingsScreen } from '@/screens/settings'
 import { StatsScreen } from '@/screens/stats'
 import { applyTheme } from '@/lib/theme'
+import { groupColor } from '@/logic/color'
 import { GoneNotices, SharedBanner } from '@/components/shared-banner'
 import { RemoteProvider } from '@/remote/provider'
 import { StoreProvider, useStore } from '@/store/store'
@@ -31,10 +32,11 @@ const slide = {
 function ThemeSync() {
   const { data } = useStore()
   const first = useRef(true)
+  const color = groupColor(data.config)
   useLayoutEffect(() => {
-    applyTheme(data.config.themeId, !first.current)
+    applyTheme(data.config.themeId, !first.current, color)
     first.current = false
-  }, [data.config.themeId])
+  }, [data.config.themeId, color])
   return null
 }
 

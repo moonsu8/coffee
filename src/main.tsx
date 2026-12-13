@@ -9,7 +9,8 @@ registerSW({ immediate: true })
 
 // 마지막으로 본 그룹의 테마를 첫 화면부터 적용 (데이터를 읽기 전에 깜빡이지 않도록)
 installThemeStyles()
-applyTheme(readStoredTheme(), false)
+const stored = readStoredTheme()
+applyTheme(stored.id, false, stored.color)
 
 const root = createRoot(document.getElementById('root')!)
 

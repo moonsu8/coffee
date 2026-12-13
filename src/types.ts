@@ -1,7 +1,7 @@
 export type DateStr = string // 'YYYY-MM-DD' (로컬 날짜)
 
 /** 데이터 구조 버전. 구조를 바꿀 때마다 올리고 lib/migrate.ts에 이전 단계를 추가한다 */
-export const SCHEMA_VERSION = 6
+export const SCHEMA_VERSION = 7
 
 export type Temp = 'ice' | 'hot'
 export type Size = 'S' | 'M' | 'L'
@@ -108,6 +108,8 @@ export interface GroupConfig {
   memoPlaceholder: string
   shareFormat: string // 공유 텍스트 머리말. {emoji} {name} 치환
   themeId: ThemeId
+  /** "직접 만들기"에서 고른 대표 색 #rrggbb. 있으면 themeId는 그림·문구에만 쓴다 (v7) */
+  themeColor?: string
 }
 
 /** 메뉴 목록의 한 항목 (v6). base = 원래 기본 메뉴 이름: 이름을 바꿔도 온도 규칙을 유지한다 */

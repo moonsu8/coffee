@@ -2,7 +2,8 @@ import type { CSSProperties } from 'react'
 import { Avatar } from '@/components/avatar'
 import { EmptyArtFor, HeroArtFor } from '@/components/theme-art'
 import { themeConfetti } from '@/lib/effects'
-import { contrast, contrastPairs, SEMANTIC, THEMES, themeVars } from '@/logic/themes'
+import { SWATCHES, customPalette, customVars, nonTextPairs } from '@/logic/color'
+import { contrast, contrastPairs, palettePairs, SEMANTIC, THEMES, themeVars } from '@/logic/themes'
 import { THEME_IDS, type ThemeId } from '@/types'
 
 /**
@@ -121,6 +122,45 @@ function Sample({ id, scheme }: { id: ThemeId; scheme: 'light' | 'dark' }) {
   )
 }
 
+/** 직접 고른 색의 미리보기. 윤곽·가장자리는 앱에서 CSS 규칙으로 걸리는 토큰을 그대로 그린다 */
+function SwatchSample({ hex, label, scheme }: { hex: string; label: string; scheme: 'light' | 'dark' }) {
+  const p = customPalette(hex, scheme)
+  const sem = SEMANTIC[scheme]
+  const pairs = [...palettePairs(p, scheme), ...nonTextPairs(p)]
+  const failed = pairs.filter((x) => contrast(x.fg, x.bg) < x.min).length
+  const style = { ...customVars(hex, scheme), '--danger': sem.danger, colorScheme: scheme } as CSSProperties
+  return (
+    <div style={style} className="rounded-2xl bg-bg p-2.5 text-ink">
+      <p className="flex items-center justify-between text-[12px] font-bold text-ink-2">
+        <span className="flex items-center gap-1.5">
+          <span className="size-3 rounded-full border border-current" style={{ background: hex }} />
+          {label} · {scheme === 'light' ? '라이트' : '다크'}
+        </span>
+        <span className={failed ? 'text-danger' : ''}>{failed ? `부족 ${failed}` : '대비 통과'}</span>
+      </p>
+      <div className="mt-1.5 rounded-xl p-3 text-hero-ink" style={{ background: 'var(--espresso)' }}>
+        <p className="text-[10px] font-bold tracking-widest text-hero-accent">TODAY</p>
+        <p className="text-xl leading-tight font-black">가람</p>
+        <p className="text-[12px] text-hero-ink-2">마지막: 11/10</p>
+        <span className="mt-1.5 grid min-h-9 place-items-center rounded-xl bg-caramel text-[13px] font-extrabold text-on-caramel" style={{ outline: '1.5px solid var(--hero-outline)', outlineOffset: -1.5 }}>
+          했어요
+        </span>
+      </div>
+      <div className="mt-1.5 rounded-xl bg-surface p-2.5 text-[12px]">
+        <p className="text-ink-2">
+          보조 글자 · <span className="font-bold text-caramel-ink">포인트 글자</span>
+        </p>
+        <span className="mt-1.5 flex min-h-8 items-center rounded-lg border bg-surface-2 px-2 text-ink-2" style={{ borderColor: 'var(--outline)' }}>
+          입력칸
+        </span>
+        <span className="mt-1.5 grid min-h-8 place-items-center rounded-lg bg-caramel font-bold text-on-caramel" style={{ outline: '1.5px solid var(--select)', outlineOffset: -1.5 }}>
+          선택됨
+        </span>
+      </div>
+    </div>
+  )
+}
+
 export function DesignPage() {
   return (
     <div className="min-h-dvh bg-bg px-4 py-8 text-ink">
@@ -129,6 +169,12 @@ export function DesignPage() {
         <p className="mt-1 mb-6 text-[15px] text-ink-2">
           개발 서버 전용 페이지예요. 각 테마를 라이트(왼쪽)·다크(오른쪽)로 나란히 보여요. 히어로의 버튼을 누르면 그 테마의 컨페티가 나와요.
         </p>
+        <h2 className="mb-1 text-lg font-black">직접 만들기 견본 24색</h2>
+        <p className="mb-3 text-[13px] text-ink-2">색마다 라이트·다크. 글자 4.5:1, 테두리·윤곽·아이콘 3:1을 검사해요.</p>
+        <div className="mb-10 grid grid-cols-2 gap-2 md:grid-cols-4">
+          {SWATCHES.flatMap((s) => (['light', 'dark'] as const).map((scheme) => <SwatchSample key={s.hex + scheme} hex={s.hex} label={s.label} scheme={scheme} />))}
+        </div>
+        <h2 className="mb-3 text-lg font-black">테마 8개</h2>
         <div className="space-y-8">
           {THEME_IDS.map((id) => (
             <div key={id} className="grid gap-4 md:grid-cols-2">

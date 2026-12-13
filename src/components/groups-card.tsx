@@ -5,9 +5,12 @@ import { scheduleDays, scheduleLabel, WEEKDAY_NUMS } from '@/logic/schedule'
 import { WEEKDAYS_KO } from '@/logic/dates'
 import { configOf, CUSTOM_PRESET_ID, pickerPresets, presetById, type TemplatePreset } from '@/logic/templates'
 import { THEME_LABELS } from '@/logic/themes'
+import { groupColor } from '@/logic/color'
 import { cn } from '@/lib/utils'
 import { useStore } from '@/store/store'
 import { useRemote } from '@/remote/provider'
+import { ColorField } from './color-field'
+import { GroupDot } from './group-dot'
 import { PrivacyHint } from './privacy-hint'
 import { ShareSheet } from './share-sheet'
 import { THEME_IDS, type Group, type Schedule, type ThemeId } from '@/types'
@@ -20,7 +23,7 @@ const presetLabel = (g: Group) => (g.config.presetId === CUSTOM_PRESET_ID ? '직
 
 /** 그룹 관리: 추가 · 이름/이모지 변경 · 삭제 (마지막 하나는 삭제할 수 없다) */
 export function GroupsCard() {
-  const { groups, data, switchGroup, addGroup, updateGroup, removeGroup, copyStatusOf } = useStore()
+  const { groups, switchable, data, switchGroup, addGroup, updateGroup, removeGroup, copyStatusOf } = useStore()
   const remote = useRemote()
   const toast = useToast()
   const [sharing, setSharing] = useState<Group | null>(null)
@@ -53,6 +56,8 @@ export function GroupsCard() {
                 aria-label={`${g.name} 그룹 수정`}
                 className="flex min-h-14 min-w-0 flex-1 items-center gap-3 rounded-[20px] pl-3.5 text-left"
               >
+                {/* 그룹이 하나면 구분할 것이 없어 점을 두지 않는다 (홈의 전환기와 같은 조건) */}
+                {switchable.length > 1 && <GroupDot config={g.config} />}
                 <span aria-hidden className="text-2xl">
                   {g.emoji}
                 </span>
@@ -107,7 +112,7 @@ export function GroupsCard() {
             canDelete={groups.length > 1}
             onClose={() => setForm(null)}
             onSubmit={(v) => {
-              if (form.mode === 'edit') updateGroup(form.group.id, { name: v.name, emoji: v.emoji, schedule: v.schedule })
+              if (form.mode === 'edit') updateGroup(form.group.id, { name: v.name, emoji: v.emoji, schedule: v.schedule, themeColor: v.themeColor })
               else addGroup(v)
               toast({
                 message: form.mode === 'edit' ? '그룹을 고쳤어요' : `${v.emoji} ${v.name} 그룹을 만들었어요`,
@@ -213,6 +218,8 @@ interface FormValue {
   schedule: Schedule
   config: Group['config']
   memberNames: string[]
+  /** 수정에서만: 직접 만들기 그룹의 색 (null = 테마 색, undefined = 건드리지 않음) */
+  themeColor?: string | null
 }
 
 function GroupForm({
@@ -290,9 +297,12 @@ function GroupFields({
   const [action, setAction] = useState(p.actionLabel)
   const [money, setMoney] = useState(p.fairness === 'money')
   const [themeId, setThemeId] = useState<ThemeId>(p.themeId)
+  // 색 고르기는 "직접 만들기" 그룹에서만
+  const canColor = custom || editing?.config.presetId === CUSTOM_PRESET_ID
+  const [color, setColor] = useState<string | null>((editing && groupColor(editing.config)) || null)
 
   const submit = () => {
-    const config = editing
+    const made = editing
       ? editing.config
       : configOf({
           ...p,
@@ -301,7 +311,9 @@ function GroupFields({
           orders: custom ? false : p.orders, // 직접 만들기에는 주문(커피 메뉴) 기능이 없다
           themeId: custom ? themeId : p.themeId,
         })
+    const config = custom && color ? { ...made, themeColor: color } : made
     onSubmit({
+      ...(editing && canColor ? { themeColor: color } : {}),
       name: name.trim() || p.name,
       emoji,
       schedule,
@@ -372,6 +384,7 @@ function GroupFields({
           </div>
         </div>
       )}
+      {canColor && <ColorField value={color} onChange={setColor} />}
       {custom && (
         <>
           <div>
@@ -411,8 +424,8 @@ function GroupFields({
             </div>
           </div>
           <div>
-            <p className="mb-2 text-sm font-semibold text-ink-2">테마</p>
-            <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="테마">
+            <p className="mb-2 text-sm font-semibold text-ink-2">그림·문구</p>
+            <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="그림·문구">
               {THEME_IDS.map((t) => (
                 <button
                   key={t}

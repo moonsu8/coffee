@@ -26,6 +26,7 @@ import {
 } from '@/logic/nextBuyer'
 import { needsPriceSheet, type PriceInput } from '@/logic/fairness'
 import { sharePrefix } from '@/logic/groups'
+import { groupColor } from '@/logic/color'
 import { isSplit, usesMoney } from '@/logic/rules'
 import { settleUp } from '@/logic/settle'
 import { SettleSheet } from '@/components/settle-sheet'
@@ -87,7 +88,7 @@ export function HomeScreen({ goSettings }: { goSettings: () => void }) {
     savePrices(entries)
     const undo = savePurchase({ date: today, memberId, ...(pricing ? { pricing } : {}) })
     haptic([18, 40, 18])
-    themeConfetti(data.config.themeId, fromButton ? btnRef.current : null)
+    themeConfetti(data.config.themeId, fromButton ? btnRef.current : null, groupColor(data.config))
     if (fromButton) pulse.start({ scale: [1, 0.9, 1.07, 1], transition: { duration: 0.45 } })
     toast({ message: `${m?.name ?? ''}님 기록했어요`, actionLabel: '되돌리기', onAction: undo })
     if (split && pricing) setSettling(today) // 심부름: 바로 보낼 돈을 보여 준다

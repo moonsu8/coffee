@@ -2,6 +2,7 @@ import type { AppData, Absence, CoffeeData, DateStr, Group, GroupConfig, GroupVi
 import { isSplit, usesMoney } from './rules'
 import { normalizeSchedule } from './schedule'
 import { themeOf } from './themes'
+import { normalizeColor } from './color'
 import { configOf, presetById } from './templates'
 
 /** 그룹 이모지 선택지 */
@@ -294,9 +295,24 @@ export function withGroupAdded(root: AppData, g: Group, now = Date.now()): AppDa
 
 /** 이름·이모지·요일 변경 (빈 이름은 무시). 템플릿 설정은 바꾸지 않는다 */
 /** 그룹 한 개의 이름·이모지·요일 변경 (빈 이름·빈 이모지는 무시) */
-export function editGroup(g: Group, patch: { name?: string; emoji?: string; schedule?: Schedule }): Group {
+/** themeColor: 값이 없으면(undefined) 그대로, null이면 지우고 테마 색으로 */
+export interface GroupPatch {
+  name?: string
+  emoji?: string
+  schedule?: Schedule
+  themeColor?: string | null
+}
+
+function withThemeColor(config: GroupConfig, color: string | null): GroupConfig {
+  const { themeColor: _old, ...rest } = config
+  const next = normalizeColor(color)
+  return next ? { ...rest, themeColor: next } : rest
+}
+
+export function editGroup(g: Group, patch: GroupPatch): Group {
   return {
     ...g,
+    ...(patch.themeColor === undefined ? {} : { config: withThemeColor(g.config, patch.themeColor) }),
     name: patch.name !== undefined ? patch.name.trim() || g.name : g.name,
     emoji: patch.emoji || g.emoji,
     schedule: patch.schedule ? normalizeSchedule(patch.schedule) : g.schedule,
@@ -306,7 +322,7 @@ export function editGroup(g: Group, patch: { name?: string; emoji?: string; sche
 export function withGroupEdited(
   root: AppData,
   id: string,
-  patch: { name?: string; emoji?: string; schedule?: Schedule },
+  patch: GroupPatch,
   now = Date.now(),
 ): AppData {
   return {

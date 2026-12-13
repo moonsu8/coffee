@@ -6,7 +6,7 @@ import { THEME_IDS } from '../types'
  * - 바뀌는 것: 배경·표면·포인트 색·히어로 일러스트·빈 화면 문구·컨페티
  * - 바뀌지 않는 것: 레이아웃·폰트·멤버 아바타 색, 휴가(민트)·경고(danger) 같은 의미 색
  * - 포인트 색(accent)은 '배경'에만 쓰고 그 위 글자는 어두운 색(onAccent). 포인트 색 글자는 accentInk.
- * - 자유 색상 선택은 없다: 목록에서 테마를 고르기만 한다.
+ * - 자유 색상은 "직접 만들기" 그룹만: config.themeColor가 있으면 color.ts가 만든 팔레트를 쓴다.
  */
 
 export interface Palette {
@@ -312,8 +312,10 @@ export interface ContrastPair {
 }
 
 /** 글자 대비를 검사하는 짝 (본문·보조·버튼·포인트 글자·히어로·의미 색). 모두 AA(4.5:1) 이상이어야 한다 */
-export function contrastPairs(id: ThemeId, scheme: 'light' | 'dark'): ContrastPair[] {
-  const p = themeOf(id)[scheme]
+export const contrastPairs = (id: ThemeId, scheme: 'light' | 'dark'): ContrastPair[] => palettePairs(themeOf(id)[scheme], scheme)
+
+/** 팔레트 하나의 글자 대비 짝 (직접 고른 색으로 만든 팔레트도 같은 짝을 쓴다) */
+export function palettePairs(p: Palette, scheme: 'light' | 'dark'): ContrastPair[] {
   const s = SEMANTIC[scheme]
   const AA = 4.5
   return [

@@ -25,6 +25,7 @@ import {
   withGroupEdited,
   withGroupRemoved,
   withGroupRestored,
+  type GroupPatch,
   type Terms,
 } from '../logic/groups'
 import { applySettingsPatch, nextSettlementDate, priceKey, upsertPrices, type PriceInput } from '../logic/fairness'
@@ -53,7 +54,7 @@ interface Store {
   switchGroup: (id: string) => void
   /** 새 그룹을 만들고 그 그룹으로 이동. 새 id를 반환 */
   addGroup: (g: { name: string; emoji: string; config: GroupConfig; schedule: Schedule; memberNames?: string[] }) => string
-  updateGroup: (id: string, patch: { name?: string; emoji?: string; schedule?: Schedule }) => void
+  updateGroup: (id: string, patch: GroupPatch) => void
   /** 그룹 삭제(마지막 하나는 삭제 불가 → null). 되돌리기 함수를 반환 */
   removeGroup: (id: string) => (() => void) | null
   /** 현재 그룹의 휴가를, 이름이 같은 멤버가 있는 모든 그룹에 등록 */
