@@ -31,6 +31,7 @@ import { settleUp } from '@/logic/settle'
 import { SettleSheet } from '@/components/settle-sheet'
 import { buildShareText } from '@/logic/shareText'
 import type { Pricing } from '@/types'
+import { PurchaseEditor, type EditorTarget } from '@/screens/history'
 import { useStore } from '@/store/store'
 
 // 히어로는 항상 에스프레소 배경이라 아바타 틴트는 밝은 크림 기준으로 계산
@@ -48,6 +49,7 @@ export function HomeScreen({ goSettings }: { goSettings: () => void }) {
   const toast = useToast()
   const [sheetOpen, setSheetOpen] = useState(false)
   const [settling, setSettling] = useState<string | null>(null)
+  const [recording, setRecording] = useState<EditorTarget | null>(null) // 쉬는 날의 [그래도 기록하기]
   const [priceFor, setPriceFor] = useState<{ memberId: string; fromButton: boolean } | null>(null)
   const btnRef = useRef<HTMLButtonElement>(null)
   const pulse = useAnimationControls()
@@ -148,8 +150,8 @@ export function HomeScreen({ goSettings }: { goSettings: () => void }) {
 
         <div className="relative mt-auto pt-4">
           {!isToday && (
-            <p className="mb-2 inline-block rounded-full bg-white/10 px-3 py-1 text-[13px] font-semibold text-hero-ink-2">
-              오늘은 쉬는 날이에요
+            <p className="mb-2 inline-block rounded-2xl bg-white/10 px-3 py-1.5 text-[13px] font-semibold break-keep text-hero-ink-2">
+              오늘은 쉬는 날이에요{buyer && ` · 다음 당번: ${weekdayKo(target)}요일 ${buyer.name}님`}
             </p>
           )}
           {buyer ? (
@@ -202,7 +204,17 @@ export function HomeScreen({ goSettings }: { goSettings: () => void }) {
           )}
 
           {/* 액션 */}
-          {buyer && access.canWrite && (
+          {!isToday && access.canWrite && (
+            <Button
+              variant="outline"
+              className="mt-5 w-full border-white/20 bg-white/10 text-hero-ink hover:bg-white/15"
+              onClick={() => setRecording({ date: today, mode: 'add' })}
+            >
+              그래도 기록하기
+            </Button>
+          )}
+
+          {isToday && buyer && access.canWrite && (
             <div className="mt-5">
               {done ? (
                 <div className="flex gap-2">
@@ -303,6 +315,13 @@ export function HomeScreen({ goSettings }: { goSettings: () => void }) {
           }}
         />
       </Sheet>
+
+      <PurchaseEditor
+        target={access.canWrite ? recording : null}
+        onEdit={(date) => setRecording({ date, mode: 'edit' })}
+        onClose={() => setRecording(null)}
+        onSaved={(date) => split && setSettling(date)}
+      />
 
       <SettleSheet date={settling} onClose={() => setSettling(null)} />
 

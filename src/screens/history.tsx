@@ -168,10 +168,10 @@ export function HistoryScreen() {
   )
 }
 
-type EditorTarget = { date: DateStr; mode: 'add' | 'edit' }
+export type EditorTarget = { date: DateStr; mode: 'add' | 'edit' }
 
-/** 구매 기록 등록/수정/삭제 시트 (과거 날짜도 가능) */
-function PurchaseEditor({ target, onEdit, onClose, onSaved }: { target: EditorTarget | null; onEdit: (date: DateStr) => void; onClose: () => void; onSaved: (date: DateStr) => void }) {
+/** 구매 기록 등록/수정/삭제 시트 (과거 날짜도 가능). 홈의 쉬는 날 [그래도 기록하기]에서도 쓴다 */
+export function PurchaseEditor({ target, onEdit, onClose, onSaved }: { target: EditorTarget | null; onEdit: (date: DateStr) => void; onClose: () => void; onSaved: (date: DateStr) => void }) {
   const { terms, today, savePurchase, removePurchase } = useStore()
   const toast = useToast()
   // 닫히는 애니메이션 동안에도 내용이 유지되도록 마지막 대상을 기억 (시트가 언마운트되면 폼 상태는 자동 초기화)
